@@ -51,12 +51,38 @@ int Center::ParseCarID(const char* token)
 	return found ? id : -1;
 }
 
+bool Center::OpenInputFile(ifstream& fin, const char* fileName)
+{
+	const char* folders[3] = { "", "TestFiles/", "../TestFiles/" };
+	const char* endings[2] = { "", ".txt" };
+	char path[MAX_FILE_NAME + 32];
+
+	for (int f = 0; f < 3; f++)
+	{
+		for (int e = 0; e < 2; e++)
+		{
+			int k = 0;
+			const char* parts[3] = { folders[f], fileName, endings[e] };
+			for (int p = 0; p < 3; p++)
+				for (int i = 0; parts[p][i] != '\0' && k < MAX_FILE_NAME + 31; i++)
+					path[k++] = parts[p][i];
+			path[k] = '\0';
+
+			fin.clear();
+			fin.open(path);
+			if (fin.is_open())
+				return true;
+		}
+	}
+	return false;
+}
+
 bool Center::LoadInputFile(const char* fileName)
 {
-	ifstream fin(fileName);
-	if (!fin.is_open())
+	ifstream fin;
+	if (!OpenInputFile(fin, fileName))
 	{
-		ui.PrintError("cannot open the input file.");
+		ui.PrintError("cannot open the input file. Example: TestFiles/File1.txt (or just File1)");
 		return false;
 	}
 

@@ -56,6 +56,7 @@ private:
 	UI ui;
 
 	bool LoadInputFile(const char* fileName);
+	static bool OpenInputFile(ifstream& fin, const char* fileName);
 	void CreateBays();
 	static int ParseCarID(const char* token);
 
