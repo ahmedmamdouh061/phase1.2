@@ -60,9 +60,48 @@ void UI::PrintError(const char* message) const
 	cout << "Error: " << message << endl;
 }
 
-void UI::PrintTimestep(int timestep) const
+void UI::PrintTimestepScreen(int timestep,
+	const IDLE_List& idle, const ERLY_List& erly, const LATE_List& late, const LinkedQueue<Car*>& redy,
+	const LinkedQueue<DiagBay*>& freeDiagBays, const priQueue<Car*>& diag,
+	const WAIT_MU& waitMU, const WAIT_EU& waitEU, const WAIT_WU& waitWU,
+	const LinkedQueue<MechBay*>& freeMechBays, const LinkedQueue<ElecBay*>& freeElecBays,
+	const LinkedQueue<WashBay*>& freeWashBays,
+	const priQueue<Car*>& serv, const CarStack& cncl, const CarStack& fnsh) const
 {
 	cout << endl << "Current Timestep:" << timestep << endl;
+
+	PrintSectionHeader("IDLE Cars [CarID, VT, PT]");
+	PrintList("cars", idle, " ", IDLE_PRINT_LIMIT);
+
+	PrintSectionHeader("ERLY & LATE & REDY Cars [CarID, VT, PT]");
+	PrintList("ERLY", erly);
+	PrintList("LATE", late);
+	PrintList("REDY", redy);
+
+	PrintSubHeader("Free Diagnosis Bays IDs");
+	PrintList("Diag Bays", freeDiagBays, ", ");
+
+	PrintSectionHeader("DIAG Cars [CarID, Diag Bay ID]");
+	PrintList("Cars in Diag", diag);
+
+	PrintSectionHeader("Cars waiting for Service [CarID, next Serv Time]");
+	PrintList("MB cars waiting", waitMU);
+	PrintList("EB cars waiting", waitEU);
+	PrintList("WB cars waiting", waitWU);
+
+	PrintSubHeader("Free Bays IDs");
+	PrintList("MB free", freeMechBays, ", ");
+	PrintList("EB free", freeElecBays, ", ");
+	PrintList("WB free [ID(remaining capacity)]", freeWashBays, ", ");
+
+	PrintSectionHeader("In-Service Cars [CarID, Bay ID]");
+	PrintList("Cars in Serv", serv);
+
+	PrintSectionHeader("CNCL Cars [CarID, CancelTime]");
+	PrintList("cancelled", cncl);
+
+	PrintSectionHeader("FNSH Cars [CarID, FinishTime]");
+	PrintList("DONE", fnsh);
 }
 
 void UI::PrintSectionHeader(const char* title) const

@@ -1,0 +1,71 @@
+Car Service Center - Phase 2 - Test Files Description
+Team T14
+
+Each input file has an output file with the same number: File1.txt -> File1_output.txt.
+The diagnosis unit assigns RANDOM services, and cancellation / rescheduling are random
+(Pcancel, Presc), so running a file again gives a different output file with similar behaviour.
+
+==========================================================================================
+File1.txt  (100 cars)  -  CANCELLATION & RESCHEDULING ILLUSTRATION
+==========================================================================================
+Bays: 3 DU, 3 MU, 3 EU, 2 WU   WB_Cap = 2   Pcancel = 25   Presc = 35
+- Most cars are early or late, with appointments 3 to 12 timesteps away from arrival.
+- High Pcancel: many LATE cars cancel (random car, any position in the LATE list),
+  and many cars cancel right after diagnosis.
+- High Presc: many early cars reschedule to a new PT and VT and go back to the IDLE list
+  in their correct place (sorted by VT).
+- Output: many rows with State C, and a high cancellation and rescheduling rate.
+
+==========================================================================================
+File2.txt  (150 cars)  -  NORMAL BALANCED DAY
+==========================================================================================
+Bays: 4 DU, 5 MU, 4 EU, 2 WU   WB_Cap = 3   Pcancel = 5   Presc = 5
+- Equal mix of early, late and on-time cars, enough bays for the load.
+- Tests the regular operation: IDLE -> ERLY/LATE/REDY -> DIAG -> WAIT -> SERV -> FNSH,
+  SS cars taking services in order and FS cars choosing the waiting list with the
+  minimum total service time.
+- Wash bays serve more than one car at the same time (capacity 3).
+
+==========================================================================================
+File3.txt  (200 cars)  -  HEAVY LOAD WITH FEW BAYS (BOTTLENECK)
+==========================================================================================
+Bays: 2 DU, 2 MU, 2 EU, 1 WU   WB_Cap = 1   Pcancel = 5   Presc = 5
+- Many cars arrive at the same timestep or one after another, with longer diagnosis (DD 2..6).
+- The REDY list and the waiting lists become very long, so cars wait a long time (high TW)
+  and the bays are busy almost all the time (high bay utilization).
+- Wash bay capacity = 1 (a wash bay holding a single car, like the other bays).
+- The late-car rule works a lot here: a late car waits for 3 on-time cars to enter REDY,
+  and at most 2 late cars move to REDY each timestep.
+
+==========================================================================================
+File4.txt  (250 cars)  -  MOSTLY LATE CARS
+==========================================================================================
+Bays: 4 DU, 4 MU, 4 EU, 2 WU   WB_Cap = 2   Pcancel = 10   Presc = 5
+- About 60% of the cars arrive after their appointment.
+- Tests the LATE list: FIFO order, the 3 on-time cars rule, the maximum of 2 late cars per
+  timestep, and random LATE cancellation.
+- When no more on-time cars can arrive (IDLE and ERLY are empty), late cars keep moving
+  (2 per timestep) so the simulation always ends.
+
+==========================================================================================
+File5.txt  (300 cars)  -  MOSTLY EARLY CARS, WITH QUIET PERIODS
+==========================================================================================
+Bays: 3 DU, 4 MU, 4 EU, 2 WU   WB_Cap = 3   Pcancel = 5   Presc = 15
+- About 75% of the cars arrive before their appointment.
+- Tests the ERLY list ordered by appointment time (PT): early cars enter REDY at their PT.
+- Every 25 cars there is a gap of 12 timesteps with no arrivals, so the REDY list becomes
+  empty: then up to 3 early cars move from the top of ERLY to REDY before their PT.
+- Presc = 15: many early cars reschedule.
+
+==========================================================================================
+File6.txt  (350 cars)  -  ALL SCENARIOS TOGETHER  (THE FILE TESTING MOST SCENARIOS)
+==========================================================================================
+Bays: 5 DU, 6 MU, 5 EU, 3 WU   WB_Cap = 4   Pcancel = 12   Presc = 12
+- Equal mix of early, late and on-time cars, appointments up to 15 timesteps away,
+  diagnosis durations 1..8, groups of cars arriving at the same timestep and quiet gaps.
+- Covers: early cars (ERLY by PT, the "REDY is empty" rule), late cars (3 on-time rule,
+  max 2 per timestep), on-time cars, LATE cancellation, cancellation after diagnosis,
+  rescheduling back to IDLE, SS and FS cars, all 3 service units, wash bays holding up to
+  4 cars, and all output statistics.
+
+==> File6.txt is the input file that tests the most scenarios.

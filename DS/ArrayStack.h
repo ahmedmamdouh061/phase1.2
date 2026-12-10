@@ -9,7 +9,6 @@
 #define ARRAY_STACK_
 
 #include "StackADT.h"
-
 #include <iostream>
 using namespace std;
 
@@ -19,26 +18,15 @@ class ArrayStack : public StackADT<T>
 {
 	enum { MAX_SIZE = 100 };
 protected:  //in case you need to inherit for the project
-	T* items;		// Array of stack items
+	T items[MAX_SIZE];		// Array of stack items
 	int top;                   // Index to top of stack
-	int capacity;
-
+	
 public:
 
-	ArrayStack(int size = MAX_SIZE)
+	ArrayStack()
 	{
-		capacity = (size > 0) ? size : MAX_SIZE;
-		items = new T[capacity];
 		top = -1;
 	}  // end default constructor
-
-	~ArrayStack()
-	{
-		delete[] items;
-	}
-
-	ArrayStack(const ArrayStack<T>&) = delete;
-	ArrayStack<T>& operator=(const ArrayStack<T>&) = delete;
 
 	bool isEmpty() const
 	{
@@ -47,7 +35,7 @@ public:
 
 	bool push(const T& newEntry)
 	{
-		if( top == capacity-1 ) return false;	//Stack is FULL
+		if( top == MAX_SIZE-1 ) return false;	//Stack is FULL
 
 		top++;
 		items[top] = newEntry;   

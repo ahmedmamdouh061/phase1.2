@@ -6,8 +6,7 @@ Center::Center()
 	: currentTime(0), totalCars(0),
 	N_DU(0), N_MU(0), N_EU(0), N_WU(0), WB_Cap(0), Pcancel(0), Presc(0),
 	onTimeCarsForLate(0), newOnTimeArrivals(0),
-	diagBays(nullptr), mechBays(nullptr), elecBays(nullptr), washBays(nullptr),
-	CNCL(nullptr), FNSH(nullptr)
+	diagBays(nullptr), mechBays(nullptr), elecBays(nullptr), washBays(nullptr)
 {
 }
 
@@ -24,8 +23,8 @@ Center::~Center()
 	while (WAIT_EU_List.dequeue(car)) delete car;
 	while (WAIT_WU_List.dequeue(car)) delete car;
 	while (SERV.dequeue(car, pri)) delete car;
-	if (CNCL) { while (CNCL->pop(car)) delete car; delete CNCL; }
-	if (FNSH) { while (FNSH->pop(car)) delete car; delete FNSH; }
+	while (CNCL.pop(car)) delete car;
+	while (FNSH.pop(car)) delete car;
 
 	for (int i = 0; i < N_DU && diagBays; i++) delete diagBays[i];
 	for (int i = 0; i < N_MU && mechBays; i++) delete mechBays[i];
@@ -79,9 +78,6 @@ bool Center::LoadInputFile(const char* fileName)
 	Presc = pResc < 0 ? 0 : (pResc > 100 ? 100 : pResc);
 
 	CreateBays();
-
-	CNCL = new ArrayStack<Car*>(m > 0 ? m : 1);
-	FNSH = new ArrayStack<Car*>(m > 0 ? m : 1);
 
 	totalCars = 0;
 	int lastVT = 0;
@@ -188,7 +184,7 @@ void Center::Run()
 	{
 		if (skipped)
 			PrintInterface();
-		ui.PrintSimulationEnd(currentTime, FNSH->getCount(), CNCL->getCount());
+		ui.PrintSimulationEnd(currentTime, FNSH.getCount(), CNCL.getCount());
 	}
 
 	if (WriteOutputFile(outputName))
@@ -503,13 +499,13 @@ void Center::ReturnBay(Bay* bay)
 void Center::CancelCar(Car* car)
 {
 	car->Cancel(currentTime);
-	CNCL->push(car);
+	CNCL.push(car);
 }
 
 void Center::FinishCar(Car* car)
 {
 	car->Finish(currentTime);
-	FNSH->push(car);
+	FNSH.push(car);
 }
 
 bool Center::RandomEventHappens(int probability) const
@@ -519,45 +515,16 @@ bool Center::RandomEventHappens(int probability) const
 
 bool Center::AllCarsDone() const
 {
-	return FNSH->getCount() + CNCL->getCount() == totalCars;
+	return FNSH.getCount() + CNCL.getCount() == totalCars;
 }
 
 void Center::PrintInterface() const
 {
-	ui.PrintTimestep(currentTime);
-
-	ui.PrintSectionHeader("IDLE Cars [CarID, VT, PT]");
-	ui.PrintList("cars", IDLE, " ", IDLE_PRINT_LIMIT);
-
-	ui.PrintSectionHeader("ERLY & LATE & REDY Cars [CarID, VT, PT]");
-	ui.PrintList("ERLY", ERLY);
-	ui.PrintList("LATE", LATE);
-	ui.PrintList("REDY", REDY);
-
-	ui.PrintSubHeader("Free Diagnosis Bays IDs");
-	ui.PrintList("Diag Bays", Free_DU_List, ", ");
-
-	ui.PrintSectionHeader("DIAG Cars [CarID, Diag Bay ID]");
-	ui.PrintList("Cars in Diag", DIAG);
-
-	ui.PrintSectionHeader("Cars waiting for Service [CarID, next Serv Time]");
-	ui.PrintList("MB cars waiting", WAIT_MU_List);
-	ui.PrintList("EB cars waiting", WAIT_EU_List);
-	ui.PrintList("WB cars waiting", WAIT_WU_List);
-
-	ui.PrintSubHeader("Free Bays IDs");
-	ui.PrintList("MB free", Free_MU_List, ", ");
-	ui.PrintList("EB free", Free_EU_List, ", ");
-	ui.PrintList("WB free [ID(remaining capacity)]", Free_WU_List, ", ");
-
-	ui.PrintSectionHeader("In-Service Cars [CarID, Bay ID]");
-	ui.PrintList("Cars in Serv", SERV);
-
-	ui.PrintSectionHeader("CNCL Cars [CarID, CancelTime]");
-	ui.PrintList("cancelled", *CNCL);
-
-	ui.PrintSectionHeader("FNSH Cars [CarID, FinishTime]");
-	ui.PrintList("DONE", *FNSH);
+	ui.PrintTimestepScreen(currentTime, IDLE, ERLY, LATE, REDY,
+		Free_DU_List, DIAG,
+		WAIT_MU_List, WAIT_EU_List, WAIT_WU_List,
+		Free_MU_List, Free_EU_List, Free_WU_List,
+		SERV, CNCL, FNSH);
 }
 
 bool Center::WriteOutputFile(const char* fileName)
@@ -570,9 +537,8 @@ bool Center::WriteOutputFile(const char* fileName)
 		<< setw(8) << "FT" << setw(8) << "CID" << setw(8) << "PT" << setw(8) << "VT"
 		<< setw(8) << "TW" << setw(8) << "TS" << "State" << endl;
 
-	int size = (totalCars > 0) ? totalCars : 1;
-	ArrayStack<Car*> doneF(size);
-	ArrayStack<Car*> doneC(size);
+	CarStack doneF;
+	CarStack doneC;
 
 	int finished = 0, cancelled = 0, rescheduled = 0;
 	long long sumTW = 0, sumTS = 0;
@@ -583,8 +549,8 @@ bool Center::WriteOutputFile(const char* fileName)
 	{
 		Car* f = nullptr;
 		Car* c = nullptr;
-		bool hasF = FNSH->peek(f);
-		bool hasC = CNCL->peek(c);
+		bool hasF = FNSH.peek(f);
+		bool hasC = CNCL.peek(c);
 		if (!hasF && !hasC)
 			break;
 
@@ -592,7 +558,7 @@ bool Center::WriteOutputFile(const char* fileName)
 		char state;
 		if (hasF && (!hasC || f->getFT() >= c->getFT()))
 		{
-			FNSH->pop(car);
+			FNSH.pop(car);
 			doneF.push(car);
 			state = 'F';
 			finished++;
@@ -611,7 +577,7 @@ bool Center::WriteOutputFile(const char* fileName)
 		}
 		else
 		{
-			CNCL->pop(car);
+			CNCL.pop(car);
 			doneC.push(car);
 			state = 'C';
 			cancelled++;
@@ -626,8 +592,8 @@ bool Center::WriteOutputFile(const char* fileName)
 	}
 
 	Car* car;
-	while (doneF.pop(car)) FNSH->push(car);
-	while (doneC.pop(car)) CNCL->push(car);
+	while (doneF.pop(car)) FNSH.push(car);
+	while (doneC.pop(car)) CNCL.push(car);
 
 	double avgTW = finished ? static_cast<double>(sumTW) / finished : 0.0;
 	double avgTS = finished ? static_cast<double>(sumTS) / finished : 0.0;

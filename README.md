@@ -31,8 +31,9 @@ M                        number of cars
 VT CID PT DD             one line per car, sorted by VT  (CID may be 12 or C12)
 ```
 
-`TestFiles/` has 6 sample inputs: small, balanced, busy, many late cars, many early cars,
-and a large one (500 cars).
+`TestFiles/` has the 6 sample inputs `File1.txt` .. `File6.txt` (100, 150, 200, 250, 300, 350 cars),
+their output files `File1_output.txt` .. `File6_output.txt`, and `Test_description.txt`, which says
+what each file tests. File1 illustrates cancellation and rescheduling; File6 tests the most scenarios.
 
 ## Output file format
 
@@ -81,6 +82,11 @@ among its remaining services, the list with the **minimum total service time**.
 ## Project rules followed
 
 - Every data structure is the **lab code** (`DS/`) or a class **derived** from it (`Lists/`).
+- The only edits to the lab code are the ones Appendix A allows: a counter, `getCount()` and `print()`.
+- The lab `ArrayStack` holds at most 100 items, so **CNCL** and **FNSH** use `CarStack`, a stack
+  derived from the lab `LinkedQueue` (push at the front, pop from the front).
+- The UI prints the whole timestep screen in one function, `PrintTimestepScreen`, which takes the
+  lists as references. The UI never reads or writes files; `Center` does.
 - **No STL, no global variables, no `friend`.** Constants are enum values in `Defs.h`.
 - **Lists of pointers:** each car and bay is allocated once.
 - The lists match the instructors' Recommended DS sheet.

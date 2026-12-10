@@ -1,0 +1,8 @@
+Team T14 - Car Service Center Project - CMPS103 Fall 2026
+
+Name                          ID              Email
+----------------------------------------------------------------------------
+[Member 1 name]               [ID]            [email]
+[Member 2 name]               [ID]            [email]
+[Member 3 name]               [ID]            [email]
+[Member 4 name]               [ID]            [email]

@@ -78,6 +78,4 @@ public:
         }
     }
 
-    priQueue(const priQueue<T>&) = delete;
-    priQueue<T>& operator=(const priQueue<T>&) = delete;
 };

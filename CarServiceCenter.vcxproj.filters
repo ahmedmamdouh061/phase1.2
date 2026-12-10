@@ -80,6 +80,9 @@
     <ClInclude Include="Lists\WaitLists.h">
       <Filter>Header Files\Lists</Filter>
     </ClInclude>
+    <ClInclude Include="Lists\CarStack.h">
+      <Filter>Header Files\Lists</Filter>
+    </ClInclude>
     <ClInclude Include="Lists\RequiredServices.h">
       <Filter>Header Files\Lists</Filter>
     </ClInclude>

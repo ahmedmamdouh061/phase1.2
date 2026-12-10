@@ -1,0 +1,45 @@
+Team T14 - Car Service Center - Phase 2 Team Workload
+
+Each member is responsible for the modules below and answers questions about them.
+
+============================================================================
+Member 1: [name]  -  Data structures, lists and UI
+============================================================================
+- DS/ : lab Queue, Priority Queue and Stack with the added counter, getCount() and print()
+- Lists/IDLE_List.h      : InsertCar (rescheduled car back in VT order)
+- Lists/ERLY_List.h      : priority = -PT, AddCar, RemoveRandomCar
+- Lists/LATE_List.h      : CancelRandomCar
+- Lists/WaitLists.h      : WAIT_MU / WAIT_EU / WAIT_WU with the total service time
+- Lists/CarStack.h       : stack for CNCL and FNSH (derived from the lab queue)
+- Lists/RequiredServices.h : the car's service list, RemoveByType
+- UI class (UI.h, UI.cpp): mode, file names, PrintTimestepScreen, N / E keys, silent mode
+
+============================================================================
+Member 2: [name]  -  Car, Bay and input file
+============================================================================
+- Car.h, Car.cpp : car data, random services + SS/FS, TW / TS / FT, cancel, finish,
+                   reschedule, operator<<
+- Bay.h, Bay.cpp : Bay and DiagBay / MechBay / ElecBay / WashBay (capacity),
+                   busy time, operator<<
+- Center::LoadInputFile, CreateBays, ParseCarID
+- main.cpp, Center::Run (main loop)
+
+============================================================================
+Member 3: [name]  -  Arrivals and special cases
+============================================================================
+- Center::ArriveCars          : IDLE -> ERLY / LATE / REDY
+- Center::MoveEarlyCarsToRedy : early cars at their PT + the "REDY is empty" rule (up to 3)
+- Center::MoveLateCarsToRedy  : 3 on-time cars per late car, max 2 per timestep
+- Center::AddToRedy           : counting on-time cars for the late rule
+- Center::CancelLateCar       : Pcancel for LATE cars
+- Center::RescheduleEarlyCar  : Presc, new PT and VT, back to IDLE
+
+============================================================================
+Member 4: [name]  -  Diagnosis, services and output file
+============================================================================
+- Center::AssignDiagnosisBays, FinishDiagnosis (incl. cancel after diagnosis)
+- Center::MoveToWaitList      : SS next service / FS minimum total service time
+- Center::AssignServiceBays, FinishServices
+- Center::TakeFreeBay, ReturnBay, HasFreeBay, UpdateBaysBusyTime
+- Center::WriteOutputFile     : output sorted by finish time + all statistics
+- Test files: File1..File6, Test_description.txt

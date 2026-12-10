@@ -7,12 +7,12 @@
 
 #include "DS/LinkedQueue.h"
 #include "DS/priQueue.h"
-#include "DS/ArrayStack.h"
 
 #include "Lists/IDLE_List.h"
 #include "Lists/ERLY_List.h"
 #include "Lists/LATE_List.h"
 #include "Lists/WaitLists.h"
+#include "Lists/CarStack.h"
 
 class Center
 {
@@ -50,8 +50,8 @@ private:
 
 	priQueue<Car*> SERV;
 
-	ArrayStack<Car*>* CNCL;
-	ArrayStack<Car*>* FNSH;
+	CarStack CNCL;
+	CarStack FNSH;
 
 	UI ui;
 
