@@ -10,7 +10,9 @@ enum class CarStatus
 	WAIT,
 	SERV,
 	CNCL,
-	FNSH
+	FNSH,
+	RMOT,
+	RESC
 };
 
 enum class UnitType
@@ -18,13 +20,22 @@ enum class UnitType
 	DU,
 	MU,
 	EU,
-	WU
+	WU,
+	RU
 };
 
 enum class SequenceType
 {
 	SS,
 	FS
+};
+
+enum class CarType
+{
+	NORMAL,
+	VIP,
+	COMBO,
+	REMOTE
 };
 
 enum class SimMode
@@ -48,5 +59,12 @@ enum SimConstants
 
 	MAX_RESCHEDULE_DELAY   = 10,
 
+	MAX_VIP_LEVEL          = 3,
+	VIP_LEVEL_WEIGHT       = 100000,
+	VIP_WAIT_WEIGHT        = 100,
+	VIP_MAX_DURATION       = 99,
+
+	MAX_LINE_LENGTH        = 512,
+	MAX_TOKENS             = 8,
 	MAX_FILE_NAME          = 256
 };

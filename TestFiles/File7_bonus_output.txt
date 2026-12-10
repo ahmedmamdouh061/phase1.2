@@ -1,0 +1,169 @@
+FT      CID     PT      VT      TW      TS      State   Type
+165     C145    118     120     28      17      F       N
+163     C141    112     117     30      16      F       N
+160     C130    104     110     35      15      F       N
+156     C110    88      95      40      21      F       N
+156     C122    115     114     18      24      F       N
+155     C119    98      102     38      15      F       N
+154     C131    124     122     15      17      F       N
+152     C140    117     117     27      8       F       REMOTE
+151     C143    117     117     28      6       F       REMOTE
+151     C116    98      100     39      12      F       N
+150     C148    112     120     28      2       F       N
+150     C115    98      99      37      14      F       N
+149     C126    101     108     36      5       F       N
+148     C149    122     122     17      9       F       N
+148     C142    117     117     14      17      F       N
+144     C123    101     106     35      3       F       N
+144     C132    113     112     12      20      F       N
+143     C135    117     114     21      8       F       N
+143     C139    112     117     26      0       C       N
+140     C146    121     120     14      6       F       N
+139     C133    114     114     13      12      F       N
+139     C147    128     120     19      0       C       COMBO
+137     C113    105     97      20      20      F       N
+135     C136    116     116     18      1       F       REMOTE
+135     C150    132     124     2       9       F       VIP3
+134     C124    100     106     6       22      F       VIP3
+132     C106    90      93      38      1       F       N
+132     C125    107     107     11      14      F       N
+132     C92     80      81      42      9       F       N
+129     C127    108     108     12      9       F       REMOTE
+129     C137    116     116     13      0       C       N
+128     C128    114     108     20      0       C       N
+126     C134    114     114     11      1       F       N
+126     C108    100     93      17      16      F       N
+126     C85     87      85      18      23      F       N
+125     C74     62      67      47      11      F       N
+125     C144    111     119     3       3       F       VIP2
+124     C138    115     117     7       0       C       N
+123     C64     48      54      62      7       F       N
+123     C91     78      80      38      5       F       N
+123     C107    93      93      20      10      F       N
+122     C98     93      85      28      9       F       N
+120     C59     39      47      57      16      F       N
+120     C99     88      85      23      12      F       N
+120     C121    112     105     15      0       C       N
+119     C112    97      97      15      7       F       REMOTE
+119     C129    109     109     10      0       C       COMBO
+118     C111    100     96      16      6       F       COMBO
+117     C114    96      98      5       14      F       VIP1
+116     C103    83      90      4       22      F       VIP3
+115     C104    92      91      14      10      F       N
+115     C120    105     104     11      0       C       N
+114     C105    95      93      4       17      F       VIP3
+114     C118    99      100     14      0       C       N
+112     C117    92      100     12      0       C       N
+111     C87     78      78      26      7       F       REMOTE
+110     C109    94      94      16      0       C       N
+108     C58     40      47      52      9       F       N
+107     C83     84      76      11      20      F       N
+107     C96     84      84      14      9       F       N
+104     C100    88      85      8       11      F       VIP2
+103     C102    94      88      4       11      F       VIP3
+102     C101    86      86      9       7       F       VIP1
+100     C94     82      82      4       14      F       N
+99      C95     84      84      15      0       C       N
+95      C63     53      53      34      8       F       REMOTE
+95      C97     87      85      5       5       F       VIP2
+94      C81     74      74      18      2       F       REMOTE
+94      C90     77      80      3       11      F       VIP1
+94      C88     79      79      8       7       F       COMBO
+92      C75     71      67      5       20      F       N
+89      C55     39      44      33      12      F       N
+89      C86     79      78      2       9       F       N
+89      C71     57      62      27      0       C       N
+88      C93     88      81      7       0       C       COMBO
+88      C89     88      80      8       0       C       N
+87      C78     75      75      5       7       F       N
+87      C84     82      76      4       7       F       COMBO
+85      C69     60      60      24      1       F       REMOTE
+84      C79     68      73      5       6       F       VIP2
+84      C77     70      70      4       10      F       N
+83      C82     74      76      7       0       C       N
+82      C80     75      74      3       5       F       N
+79      C67     56      56      4       19      F       VIP2
+78      C39     34      34      42      2       F       REMOTE
+78      C70     63      62      1       15      F       N
+77      C62     51      51      6       20      F       N
+76      C65     55      54      2       20      F       VIP2
+76      C73     65      65      1       10      F       VIP1
+75      C72     63      63      2       10      F       N
+74      C68     62      58      5       11      F       VIP3
+73      C76     70      68      4       1       F       N
+72      C29     27      27      41      4       F       REMOTE
+72      C56     43      45      27      0       C       N
+71      C24     21      21      42      8       F       REMOTE
+71      C52     43      43      8       20      F       VIP3
+69      C57     39      46      23      0       C       COMBO
+68      C66     61      56      5       7       F       COMBO
+66      C43     53      41      14      11      F       N
+64      C44     42      35      17      12      F       N
+64      C33     23      28      23      13      F       N
+61      C53     60      57      4       0       C       COMBO
+60      C41     34      34      14      12      F       N
+60      C61     55      50      6       4       F       N
+57      C54     50      44      8       5       F       COMBO
+57      C38     33      32      5       20      F       N
+56      C15     15      15      33      8       F       REMOTE
+56      C51     50      43      10      3       F       N
+56      C36     26      31      17      8       F       N
+54      C47     39      38      3       13      F       N
+54      C60     41      48      6       0       C       N
+53      C42     40      34      13      6       F       N
+52      C35     29      29      9       14      F       N
+51      C28     27      27      5       19      F       N
+51      C48     40      40      5       6       F       N
+50      C21     19      19      21      10      F       REMOTE
+48      C46     36      36      7       5       F       N
+48      C40     34      34      5       9       F       COMBO
+47      C32     28      28      9       10      F       N
+47      C45     36      35      4       8       F       VIP3
+45      C49     40      40      4       1       F       N
+44      C34     24      28      16      0       C       N
+43      C20     20      19      6       18      F       N
+43      C25     23      23      10      10      F       N
+43      C50     34      41      2       0       C       N
+42      C31     34      27      10      5       F       N
+42      C18     19      18      5       19      F       VIP2
+40      C30     27      27      5       8       F       N
+39      C37     34      31      5       3       F       COMBO
+39      C26     32      24      7       8       F       N
+37      C27     21      26      8       3       F       N
+36      C2      0       1       23      12      F       N
+36      C22     24      20      5       11      F       N
+33      C23     24      21      2       10      F       VIP1
+32      C19     19      19      5       8       F       N
+28      C16     21      16      4       8       F       N
+28      C13     17      13      5       10      F       N
+26      C12     11      11      13      2       F       REMOTE
+26      C8      7       7       11      8       F       REMOTE
+25      C17     26      18      4       3       F       N
+24      C10     13      8       6       10      F       N
+21      C14     14      15      6       0       C       N
+20      C11     15      9       5       6       F       N
+17      C9      8       8       1       8       F       N
+13      C6      0       5       5       3       F       VIP1
+13      C7      13      5       1       7       F       VIP3
+13      C3      4       3       2       8       F       N
+13      C1      5       1       3       9       F       N
+12      C5      10      4       4       4       F       N
+9       C4      4       4       4       1       F       REMOTE
+
+---------------------------   Statistics   ---------------------------
+Total Simulation Time = 165 | Total Cars = 150
+Finished Cars = 127 | Cancelled Cars = 23
+Avg Waiting Time (TW) = 14.9 timesteps | Avg Service Time (TS) = 10.0 timesteps
+Average Wait-to-Service Ratio: 149.5%   (Avg wait/Avg Service)
+Bay Utilization: MB = 63.3%, WB = 63.0%, EB = 63.6%, DB = 79.6%
+Cancellation Rate = 15.3% | Rescheduling Rate = 4.0%
+Flexible Sequence (FS) Average WT: 10.7 timesteps
+Strict Sequence (SS) Average WT: 16.3 timesteps
+=> 34.3% latency reduction via FS
+
+------------------------   Bonus Statistics   ------------------------
+Finished Normal Cars = 81 | Avg Waiting Time (TW) = 16.5 timesteps
+Finished VIP Cars = 22 | VIP Avg Waiting Time (TW) = 4.3 timesteps
+Finished COMBO Cars = 7 | COMBO Avg Waiting Time (TW) = 7.3 timesteps
+Rescued Remote Cars = 17 | Remote Avg Waiting Time (TW) = 24.1 timesteps
+Avg Rescue Response Time (request -> RB arrives) = 24.1 timesteps | RB Utilization = 93.9%

@@ -13,6 +13,7 @@
 #include "Lists/LATE_List.h"
 #include "Lists/WaitLists.h"
 #include "Lists/CarStack.h"
+#include "Lists/VIPList.h"
 
 class Center
 {
@@ -23,14 +24,19 @@ private:
 	int N_DU, N_MU, N_EU, N_WU;
 	int WB_Cap;
 	int Pcancel, Presc;
+	int N_RB, RB_Speed;
 
 	int onTimeCarsForLate;
 	int newOnTimeArrivals;
+
+	long long rescueResponseSum;
+	int rescuedCount;
 
 	DiagBay** diagBays;
 	MechBay** mechBays;
 	ElecBay** elecBays;
 	WashBay** washBays;
+	RescueBay** rescueBays;
 
 	IDLE_List IDLE;
 	ERLY_List ERLY;
@@ -53,11 +59,25 @@ private:
 	CarStack CNCL;
 	CarStack FNSH;
 
+	VIPList VIP_REDY;
+	VIPList VIP_MU_List;
+	VIPList VIP_EU_List;
+	VIPList VIP_WU_List;
+
+	LinkedQueue<Car*> COMBO_WAIT;
+
+	LinkedQueue<Car*> RMOT;
+	LinkedQueue<RescueBay*> Free_RB_List;
+	priQueue<RescueBay*> RB_RETURNING;
+	priQueue<Car*> RESC;
+
 	UI ui;
 
 	bool LoadInputFile(const char* fileName);
 	void CreateBays();
 	static int ParseCarID(const char* token);
+	static int Tokenize(char* line, char* tokens[], int maxTokens);
+	static bool ReadTokens(ifstream& fin, char* line, char* tokens[], int& count);
 
 	void SimulateTimestep();
 	void FinishServices();
@@ -71,6 +91,13 @@ private:
 	void AssignDiagnosisBays();
 	void AssignServiceBays();
 	void UpdateBaysBusyTime();
+
+	void AssignComboBays();
+	void AssignRescueBays();
+	void FinishRescues();
+	void ReturnRescueBays();
+	void AssignFromWaitList(UnitType unit, bool vip);
+	VIPList& GetVIPList(UnitType t);
 
 	void AddToRedy(Car* car, bool onTime);
 	void MoveToWaitList(Car* car);

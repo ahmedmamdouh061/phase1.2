@@ -1,4 +1,4 @@
-# Car Service Center: Phase 2
+# Car Service Center: Phase 2 + Bonus
 
 CMPS103 Data Structures and Algorithms, Fall 2026, Team T14
 
@@ -90,3 +90,51 @@ among its remaining services, the list with the **minimum total service time**.
 - **No STL, no global variables, no `friend`.** Constants are enum values in `Defs.h`.
 - **Lists of pointers:** each car and bay is allocated once.
 - The lists match the instructors' Recommended DS sheet.
+
+## Bonus features (branch `phase2-bonus`)
+
+All 3 bonus features are implemented. Input files without bonus data still work exactly as before.
+
+### Input file additions
+```
+N_DU N_MU N_EU N_WU
+WB_Cap
+Pcancel Presc
+N_RB RB_Speed            OPTIONAL: number of rescue bays, km per timestep
+M
+VT CID PT DD [TYPE [VALUE]]
+```
+`TYPE` at the end of a car line: nothing or `N` = normal, `V level` = VIP (level 1..3),
+`C` = combo, `R distance` = remote car (distance in km; its PT is set to its VT).
+`TestFiles/File7_bonus.txt` uses all of them.
+
+### VIP cars (3%)
+- VIP cars skip ERLY/LATE: at arrival they go straight to the **VIP REDY** list. They are never
+  cancelled or rescheduled.
+- Dedicated lists `VIP_REDY`, `VIP_MU`, `VIP_EU`, `VIP_WU` (`VIPList`, derived from the lab priQueue).
+  Bays always take VIP cars before normal cars.
+- Priority from 3 factors: **VIP level** (from the input file), **time it entered the list**
+  (earlier first, so no VIP car starves), and **job length** (DD or service duration, shorter first):
+  `priority = level × 100000 − enterTime × 100 − duration`.
+- FS VIP cars pick the VIP waiting list with the fewest cars.
+
+### COMBO multi-bay overhaul (3%)
+- A combo car goes through arrival and diagnosis like a normal car. Diagnosis gives it **one combo
+  service** (random duration) instead of a service list.
+- It waits in **COMBO_WAIT** (FCFS) and starts only when a **mechanical and an electrical bay are both
+  free at the same timestep**. It holds both bays for the whole service, then finishes.
+- Order at each timestep: VIP cars → combo cars → normal cars.
+
+### Mobile Service Van & Rescue Unit (4%)
+- A remote car (VT = PT = request time) waits in the **RMOT** list (FCFS) for a free rescue bay (RB).
+- Travel time = ⌈distance / RB_Speed⌉. The RB drives to the car, serves it on the spot (random service
+  time) and drives back. The car finishes when the service ends; the RB is free again after the
+  return trip (**RB_RETURNING** list, ordered by return time).
+- Remote cars never go through diagnosis, and never cancel or reschedule.
+
+### Screen and output file
+- The screen has a **BONUS** section: VIP lists (VIP cars are marked `*`), COMBO waiting list,
+  RMOT list, free RBs and cars being rescued. A combo car in service prints both bays: `[C4, M1+E2]`.
+- The output file has an extra **Type** column (`N`, `VIP1..3`, `COMBO`, `REMOTE`) and a
+  **Bonus Statistics** block: average waiting time per car type, average rescue response time
+  and RB utilization.

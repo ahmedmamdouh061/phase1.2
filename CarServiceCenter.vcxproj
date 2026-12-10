@@ -135,6 +135,7 @@
     <ClInclude Include="Lists\LATE_List.h" />
     <ClInclude Include="Lists\WaitLists.h" />
     <ClInclude Include="Lists\CarStack.h" />
+    <ClInclude Include="Lists\VIPList.h" />
     <ClInclude Include="Lists\RequiredServices.h" />
   </ItemGroup>
   <ItemGroup>

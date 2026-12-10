@@ -52,6 +52,12 @@ public:
 	ElecBay(int id);
 };
 
+class RescueBay : public Bay
+{
+public:
+	RescueBay(int id);
+};
+
 class WashBay : public Bay
 {
 public:

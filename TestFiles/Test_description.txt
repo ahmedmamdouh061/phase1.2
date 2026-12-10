@@ -69,3 +69,13 @@ Bays: 5 DU, 6 MU, 5 EU, 3 WU   WB_Cap = 4   Pcancel = 12   Presc = 12
   4 cars, and all output statistics.
 
 ==> File6.txt is the input file that tests the most scenarios.
+
+==========================================================================================
+File7_bonus.txt  (150 cars)  -  BONUS FEATURES
+==========================================================================================
+Bays: 3 DU, 4 MU, 4 EU, 2 WU   WB_Cap = 3   Pcancel = 10   Presc = 10   2 rescue bays, speed 5 km
+- About 15% VIP cars (levels 1..3): they skip ERLY/LATE and are always picked before normal cars
+  (VIP REDY, VIP MB/EB/WB lists). The output shows a much lower VIP average waiting time.
+- About 10% COMBO cars: they need a mechanical AND an electrical bay at the same timestep.
+- About 10% remote cars (5..60 km): they wait in RMOT for a rescue bay that travels to them.
+- The other cars are normal (early, late, on-time) so all regular scenarios still happen.

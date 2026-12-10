@@ -60,6 +60,25 @@ void UI::PrintError(const char* message) const
 	cout << "Error: " << message << endl;
 }
 
+void UI::PrintBonusScreen(const VIPList& vipRedy, const VIPList& vipMU, const VIPList& vipEU, const VIPList& vipWU,
+	const LinkedQueue<Car*>& comboWait, const LinkedQueue<Car*>& rmot,
+	const LinkedQueue<RescueBay*>& freeRescueBays, const priQueue<Car*>& resc) const
+{
+	PrintSectionHeader("BONUS: VIP Cars (* = VIP) [CarID, VT, PT] / [CarID, next Serv Time]");
+	PrintList("VIP REDY", vipRedy);
+	PrintList("VIP MB cars waiting", vipMU);
+	PrintList("VIP EB cars waiting", vipEU);
+	PrintList("VIP WB cars waiting", vipWU);
+
+	PrintSectionHeader("BONUS: COMBO Cars waiting for MB + EB [CarID, Combo Serv Time]");
+	PrintList("COMBO cars waiting", comboWait);
+
+	PrintSectionHeader("BONUS: Remote Cars [CarID, Distance] / Rescue [CarID, RB ID]");
+	PrintList("RMOT cars", rmot);
+	PrintList("RB free", freeRescueBays, ", ");
+	PrintList("Cars being rescued", resc);
+}
+
 void UI::PrintTimestepScreen(int timestep,
 	const IDLE_List& idle, const ERLY_List& erly, const LATE_List& late, const LinkedQueue<Car*>& redy,
 	const LinkedQueue<DiagBay*>& freeDiagBays, const priQueue<Car*>& diag,

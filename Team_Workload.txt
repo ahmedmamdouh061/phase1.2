@@ -44,3 +44,14 @@ Member 4: [name]                                                      Total weig
 ------------------------------------------------------------------------------------------
 Phase 1 items (weight 0): Print() & GetCount() for all DS, << overloading for Car* and Bay*,
 UI print screen function (UI::PrintTimestepScreen).
+
+------------------------------------------------------------------------------------------
+BONUS (10% of project grade)
+------------------------------------------------------------------------------------------
+ VIP cars (3%)                    Member 1   Lists/VIPList.h, Center::ArriveCars (VIP part),
+                                             AssignDiagnosisBays, AssignFromWaitList, MoveToWaitList (VIP)
+ COMBO Multi-Bay Overhaul (3%)    Member 2   Center::AssignComboBays, Car::GenerateComboService,
+                                             Car::AssignComboBays, FinishServices (two bays)
+ Mobile Service Van & RU (4%)     Members 3 & 4
+                                             Center::AssignRescueBays, FinishRescues, ReturnRescueBays,
+                                             RescueBay, input file N_RB / RB_Speed and car types

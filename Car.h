@@ -17,6 +17,12 @@ private:
 	RequiredServices services;
 	SequenceType seqType;
 
+	CarType type;
+	int vipLevel;
+	int distance;
+	int comboDuration;
+	Bay* secondBay;
+
 	CarStatus status;
 	Bay* assignedBay;
 	UnitType currentUnit;
@@ -47,13 +53,27 @@ public:
 	int getTS() const;
 	bool isRescheduled() const;
 
+	CarType getType() const;
+	bool isVIP() const;
+	bool isCombo() const;
+	bool isRemote() const;
+	int getVIPLevel() const;
+	int getDistance() const;
+
+	void MakeVIP(int level);
+	void MakeCombo();
+	void MakeRemote(int dist);
+
 	void setStatus(CarStatus s);
 	void setCurrentUnit(UnitType u);
 
 	void AssignBay(Bay* bay, int startTime, int endTime);
 	Bay* ReleaseBay();
+	void AssignComboBays(Bay* mechBay, Bay* elecBay, int startTime, int endTime);
+	Bay* ReleaseSecondBay();
 
 	void GenerateRandomServices();
+	void GenerateComboService();
 	void AddService(UnitType type, int duration);
 	bool HasService(UnitType type) const;
 	bool HasServicesLeft() const;

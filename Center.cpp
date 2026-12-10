@@ -4,9 +4,9 @@
 
 Center::Center()
 	: currentTime(0), totalCars(0),
-	N_DU(0), N_MU(0), N_EU(0), N_WU(0), WB_Cap(0), Pcancel(0), Presc(0),
-	onTimeCarsForLate(0), newOnTimeArrivals(0),
-	diagBays(nullptr), mechBays(nullptr), elecBays(nullptr), washBays(nullptr)
+	N_DU(0), N_MU(0), N_EU(0), N_WU(0), WB_Cap(0), Pcancel(0), Presc(0), N_RB(0), RB_Speed(1),
+	onTimeCarsForLate(0), newOnTimeArrivals(0), rescueResponseSum(0), rescuedCount(0),
+	diagBays(nullptr), mechBays(nullptr), elecBays(nullptr), washBays(nullptr), rescueBays(nullptr)
 {
 }
 
@@ -25,15 +25,24 @@ Center::~Center()
 	while (SERV.dequeue(car, pri)) delete car;
 	while (CNCL.pop(car)) delete car;
 	while (FNSH.pop(car)) delete car;
+	while (VIP_REDY.dequeue(car, pri)) delete car;
+	while (VIP_MU_List.dequeue(car, pri)) delete car;
+	while (VIP_EU_List.dequeue(car, pri)) delete car;
+	while (VIP_WU_List.dequeue(car, pri)) delete car;
+	while (COMBO_WAIT.dequeue(car)) delete car;
+	while (RMOT.dequeue(car)) delete car;
+	while (RESC.dequeue(car, pri)) delete car;
 
 	for (int i = 0; i < N_DU && diagBays; i++) delete diagBays[i];
 	for (int i = 0; i < N_MU && mechBays; i++) delete mechBays[i];
 	for (int i = 0; i < N_EU && elecBays; i++) delete elecBays[i];
 	for (int i = 0; i < N_WU && washBays; i++) delete washBays[i];
+	for (int i = 0; i < N_RB && rescueBays; i++) delete rescueBays[i];
 	delete[] diagBays;
 	delete[] mechBays;
 	delete[] elecBays;
 	delete[] washBays;
+	delete[] rescueBays;
 }
 
 int Center::ParseCarID(const char* token)
@@ -51,6 +60,35 @@ int Center::ParseCarID(const char* token)
 	return found ? id : -1;
 }
 
+int Center::Tokenize(char* line, char* tokens[], int maxTokens)
+{
+	int count = 0;
+	int i = 0;
+	while (line[i] != '\0' && count < maxTokens)
+	{
+		while (line[i] == ' ' || line[i] == '\t' || line[i] == '\r' || line[i] == '\n')
+			line[i++] = '\0';
+		if (line[i] == '\0')
+			break;
+		tokens[count++] = &line[i];
+		while (line[i] != '\0' && line[i] != ' ' && line[i] != '\t' && line[i] != '\r' && line[i] != '\n')
+			i++;
+	}
+	return count;
+}
+
+bool Center::ReadTokens(ifstream& fin, char* line, char* tokens[], int& count)
+{
+	count = 0;
+	while (count == 0)
+	{
+		if (!fin.getline(line, MAX_LINE_LENGTH))
+			return false;
+		count = Tokenize(line, tokens, MAX_TOKENS);
+	}
+	return true;
+}
+
 bool Center::LoadInputFile(const char* fileName)
 {
 	ifstream fin(fileName);
@@ -60,13 +98,50 @@ bool Center::LoadInputFile(const char* fileName)
 		return false;
 	}
 
-	int nDU, nMU, nEU, nWU, cap, pCancel, pResc, m;
-	if (!(fin >> nDU >> nMU >> nEU >> nWU >> cap >> pCancel >> pResc >> m))
+	char line[MAX_LINE_LENGTH];
+	char* tok[MAX_TOKENS];
+	int n;
+
+	if (!ReadTokens(fin, line, tok, n) || n < 4)
 	{
-		ui.PrintError("the input file header is not in the correct format.");
+		ui.PrintError("the first line must be: N_DU N_MU N_EU N_WU");
 		return false;
 	}
-	if (nDU < 1 || nMU < 1 || nEU < 1 || nWU < 1 || cap < 1 || m < 0)
+	int nDU = atoi(tok[0]), nMU = atoi(tok[1]), nEU = atoi(tok[2]), nWU = atoi(tok[3]);
+
+	if (!ReadTokens(fin, line, tok, n))
+	{
+		ui.PrintError("missing WB_Cap line.");
+		return false;
+	}
+	int cap = atoi(tok[0]);
+
+	if (!ReadTokens(fin, line, tok, n) || n < 2)
+	{
+		ui.PrintError("missing Pcancel Presc line.");
+		return false;
+	}
+	int pCancel = atoi(tok[0]), pResc = atoi(tok[1]);
+
+	if (!ReadTokens(fin, line, tok, n))
+	{
+		ui.PrintError("missing M line.");
+		return false;
+	}
+	int nRB = 0, rbSpeed = 1;
+	if (n >= 2)
+	{
+		nRB = atoi(tok[0]);
+		rbSpeed = atoi(tok[1]);
+		if (!ReadTokens(fin, line, tok, n))
+		{
+			ui.PrintError("missing M line.");
+			return false;
+		}
+	}
+	int m = atoi(tok[0]);
+
+	if (nDU < 1 || nMU < 1 || nEU < 1 || nWU < 1 || cap < 1 || m < 0 || nRB < 0)
 	{
 		ui.PrintError("every unit must have at least one bay and WB_Cap must be at least 1.");
 		return false;
@@ -76,27 +151,48 @@ bool Center::LoadInputFile(const char* fileName)
 	WB_Cap = cap;
 	Pcancel = pCancel < 0 ? 0 : (pCancel > 100 ? 100 : pCancel);
 	Presc = pResc < 0 ? 0 : (pResc > 100 ? 100 : pResc);
+	N_RB = nRB;
+	RB_Speed = rbSpeed < 1 ? 1 : rbSpeed;
 
 	CreateBays();
 
 	totalCars = 0;
 	int lastVT = 0;
+	bool remoteWithoutRB = false;
 	for (int i = 0; i < m; i++)
 	{
-		int vt, pt, dd;
-		char token[32];
-		if (!(fin >> vt >> setw(32) >> token >> pt >> dd))
+		if (!ReadTokens(fin, line, tok, n) || n < 4)
 		{
 			ui.PrintError("the input file has fewer car lines than M. Only the loaded cars are simulated.");
 			break;
 		}
-		int id = ParseCarID(token);
+		int vt = atoi(tok[0]);
+		int id = ParseCarID(tok[1]);
+		int pt = atoi(tok[2]);
+		int dd = atoi(tok[3]);
 		if (id < 0)
 			id = i + 1;
 		if (dd < 1)
 			dd = 1;
 
 		Car* car = new Car(id, vt, pt, dd);
+		if (n >= 5)
+		{
+			char kind = tok[4][0];
+			int value = (n >= 6) ? atoi(tok[5]) : 0;
+			if (kind == 'V' || kind == 'v')
+				car->MakeVIP(value > 0 ? value : 1);
+			else if (kind == 'C' || kind == 'c')
+				car->MakeCombo();
+			else if (kind == 'R' || kind == 'r')
+			{
+				if (N_RB < 1)
+					remoteWithoutRB = true;
+				else
+					car->MakeRemote(value);
+			}
+		}
+
 		if (totalCars == 0 || vt >= lastVT)
 		{
 			IDLE.enqueue(car);
@@ -106,6 +202,8 @@ bool Center::LoadInputFile(const char* fileName)
 			IDLE.InsertCar(car);
 		totalCars++;
 	}
+	if (remoteWithoutRB)
+		ui.PrintError("remote cars need N_RB >= 1. Those cars are simulated as normal cars.");
 	return true;
 }
 
@@ -134,6 +232,12 @@ void Center::CreateBays()
 	{
 		washBays[i] = new WashBay(i + 1, WB_Cap);
 		Free_WU_List.enqueue(washBays[i]);
+	}
+	rescueBays = new RescueBay*[N_RB > 0 ? N_RB : 1];
+	for (int i = 0; i < N_RB; i++)
+	{
+		rescueBays[i] = new RescueBay(i + 1);
+		Free_RB_List.enqueue(rescueBays[i]);
 	}
 }
 
@@ -198,6 +302,8 @@ void Center::SimulateTimestep()
 	newOnTimeArrivals = 0;
 
 	FinishServices();
+	FinishRescues();
+	ReturnRescueBays();
 	FinishDiagnosis();
 	ArriveCars();
 	RescheduleEarlyCar();
@@ -206,6 +312,7 @@ void Center::SimulateTimestep()
 	MoveLateCarsToRedy();
 	AssignDiagnosisBays();
 	AssignServiceBays();
+	AssignRescueBays();
 	UpdateBaysBusyTime();
 }
 
@@ -217,6 +324,7 @@ void Center::FinishServices()
 	{
 		SERV.dequeue(car, pri);
 		car->CompleteService(currentTime);
+		ReturnBay(car->ReleaseSecondBay());
 		ReturnBay(car->ReleaseBay());
 
 		if (car->HasServicesLeft())
@@ -235,9 +343,12 @@ void Center::FinishDiagnosis()
 		DIAG.dequeue(car, pri);
 		ReturnBay(car->ReleaseBay());
 
-		car->GenerateRandomServices();
+		if (car->isCombo())
+			car->GenerateComboService();
+		else
+			car->GenerateRandomServices();
 
-		if (!CancelAfterDiagnosis(car))
+		if (car->isVIP() || !CancelAfterDiagnosis(car))
 			MoveToWaitList(car);
 	}
 }
@@ -256,7 +367,17 @@ void Center::ArriveCars()
 	while (IDLE.peek(car) && car->getVT() <= currentTime)
 	{
 		IDLE.dequeue(car);
-		if (car->getVT() < car->getPT())
+		if (car->isRemote())
+		{
+			car->setStatus(CarStatus::RMOT);
+			RMOT.enqueue(car);
+		}
+		else if (car->isVIP())
+		{
+			car->setStatus(CarStatus::REDY);
+			VIP_REDY.AddCar(car, currentTime, car->getDD());
+		}
+		else if (car->getVT() < car->getPT())
 		{
 			car->setStatus(CarStatus::ERLY);
 			ERLY.AddCar(car);
@@ -344,10 +465,12 @@ void Center::MoveLateCarsToRedy()
 void Center::AssignDiagnosisBays()
 {
 	Car* car;
+	int pri;
 	DiagBay* bay;
-	while (!REDY.isEmpty() && Free_DU_List.dequeue(bay))
+	while ((!VIP_REDY.isEmpty() || !REDY.isEmpty()) && Free_DU_List.dequeue(bay))
 	{
-		REDY.dequeue(car);
+		if (!VIP_REDY.dequeue(car, pri))
+			REDY.dequeue(car);
 		bay->addCar();
 		int endTime = currentTime + car->getDD();
 		car->AssignBay(bay, currentTime, endTime);
@@ -360,18 +483,99 @@ void Center::AssignServiceBays()
 {
 	UnitType units[3] = { UnitType::MU, UnitType::EU, UnitType::WU };
 	for (int i = 0; i < 3; i++)
+		AssignFromWaitList(units[i], true);
+
+	AssignComboBays();
+
+	for (int i = 0; i < 3; i++)
+		AssignFromWaitList(units[i], false);
+}
+
+void Center::AssignFromWaitList(UnitType unit, bool vip)
+{
+	while (HasFreeBay(unit))
 	{
-		WaitList& waitList = GetWaitList(units[i]);
-		while (!waitList.isEmpty() && HasFreeBay(units[i]))
+		Car* car;
+		int pri;
+		if (vip)
 		{
-			Car* car;
-			waitList.dequeue(car);
-			Bay* bay = TakeFreeBay(units[i]);
-			int endTime = currentTime + car->getNextServiceDuration();
-			car->AssignBay(bay, currentTime, endTime);
-			car->setStatus(CarStatus::SERV);
-			SERV.enqueue(car, -endTime);
+			if (!GetVIPList(unit).dequeue(car, pri))
+				return;
 		}
+		else
+		{
+			if (!GetWaitList(unit).dequeue(car))
+				return;
+		}
+		Bay* bay = TakeFreeBay(unit);
+		int endTime = currentTime + car->getNextServiceDuration();
+		car->AssignBay(bay, currentTime, endTime);
+		car->setStatus(CarStatus::SERV);
+		SERV.enqueue(car, -endTime);
+	}
+}
+
+void Center::AssignComboBays()
+{
+	Car* car;
+	while (!COMBO_WAIT.isEmpty() && HasFreeBay(UnitType::MU) && HasFreeBay(UnitType::EU))
+	{
+		COMBO_WAIT.dequeue(car);
+		Bay* mechBay = TakeFreeBay(UnitType::MU);
+		Bay* elecBay = TakeFreeBay(UnitType::EU);
+		int endTime = currentTime + car->getNextServiceDuration();
+		car->AssignComboBays(mechBay, elecBay, currentTime, endTime);
+		car->setStatus(CarStatus::SERV);
+		SERV.enqueue(car, -endTime);
+	}
+}
+
+void Center::AssignRescueBays()
+{
+	Car* car;
+	RescueBay* bay;
+	while (!RMOT.isEmpty() && Free_RB_List.dequeue(bay))
+	{
+		RMOT.dequeue(car);
+		bay->addCar();
+
+		int travelTime = (car->getDistance() + RB_Speed - 1) / RB_Speed;
+		int serviceTime = MIN_SERVICE_DURATION + rand() % (MAX_SERVICE_DURATION - MIN_SERVICE_DURATION + 1);
+		int startTime = currentTime + travelTime;
+		int endTime = startTime + serviceTime;
+
+		car->AssignBay(bay, startTime, endTime);
+		car->setStatus(CarStatus::RESC);
+		RESC.enqueue(car, -endTime);
+		RB_RETURNING.enqueue(bay, -(endTime + travelTime));
+
+		rescueResponseSum += startTime - car->getVT();
+		rescuedCount++;
+	}
+}
+
+void Center::FinishRescues()
+{
+	Car* car;
+	int pri;
+	while (RESC.peek(car, pri) && car->getCurrentEndTime() <= currentTime)
+	{
+		RESC.dequeue(car, pri);
+		car->CompleteService(currentTime);
+		car->ReleaseBay();
+		FinishCar(car);
+	}
+}
+
+void Center::ReturnRescueBays()
+{
+	RescueBay* bay;
+	int pri;
+	while (RB_RETURNING.peek(bay, pri) && -pri <= currentTime)
+	{
+		RB_RETURNING.dequeue(bay, pri);
+		bay->removeCar();
+		Free_RB_List.enqueue(bay);
 	}
 }
 
@@ -381,6 +585,7 @@ void Center::UpdateBaysBusyTime()
 	for (int i = 0; i < N_MU; i++) mechBays[i]->UpdateBusyTime();
 	for (int i = 0; i < N_EU; i++) elecBays[i]->UpdateBusyTime();
 	for (int i = 0; i < N_WU; i++) washBays[i]->UpdateBusyTime();
+	for (int i = 0; i < N_RB; i++) rescueBays[i]->UpdateBusyTime();
 }
 
 void Center::AddToRedy(Car* car, bool onTime)
@@ -393,6 +598,15 @@ void Center::AddToRedy(Car* car, bool onTime)
 
 void Center::MoveToWaitList(Car* car)
 {
+	car->setStatus(CarStatus::WAIT);
+
+	if (car->isCombo())
+	{
+		car->setCurrentUnit(UnitType::MU);
+		COMBO_WAIT.enqueue(car);
+		return;
+	}
+
 	UnitType target = UnitType::MU;
 
 	if (car->getSequenceType() == SequenceType::SS)
@@ -408,7 +622,8 @@ void Center::MoveToWaitList(Car* car)
 		{
 			if (!car->HasService(units[i]))
 				continue;
-			int total = GetWaitList(units[i]).GetTotalServiceTime();
+			int total = car->isVIP() ? GetVIPList(units[i]).getCount()
+				: GetWaitList(units[i]).GetTotalServiceTime();
 			if (!found || total < bestTotal)
 			{
 				bestTotal = total;
@@ -419,8 +634,20 @@ void Center::MoveToWaitList(Car* car)
 	}
 
 	car->setCurrentUnit(target);
-	car->setStatus(CarStatus::WAIT);
-	GetWaitList(target).enqueue(car);
+	if (car->isVIP())
+		GetVIPList(target).AddCar(car, currentTime, car->getNextServiceDuration());
+	else
+		GetWaitList(target).enqueue(car);
+}
+
+VIPList& Center::GetVIPList(UnitType t)
+{
+	switch (t)
+	{
+	case UnitType::EU: return VIP_EU_List;
+	case UnitType::WU: return VIP_WU_List;
+	default:           return VIP_MU_List;
+	}
 }
 
 WaitList& Center::GetWaitList(UnitType t)
@@ -441,6 +668,7 @@ bool Center::HasFreeBay(UnitType t) const
 	case UnitType::MU: return !Free_MU_List.isEmpty();
 	case UnitType::EU: return !Free_EU_List.isEmpty();
 	case UnitType::WU: return !Free_WU_List.isEmpty();
+	case UnitType::RU: return !Free_RB_List.isEmpty();
 	}
 	return false;
 }
@@ -479,6 +707,13 @@ Bay* Center::TakeFreeBay(UnitType t)
 			Free_WU_List.dequeue(bay);
 		return bay;
 	}
+	case UnitType::RU:
+	{
+		RescueBay* bay;
+		if (!Free_RB_List.dequeue(bay)) return nullptr;
+		bay->addCar();
+		return bay;
+	}
 	}
 	return nullptr;
 }
@@ -499,6 +734,7 @@ void Center::ReturnBay(Bay* bay)
 	case UnitType::MU: Free_MU_List.enqueue(static_cast<MechBay*>(bay)); break;
 	case UnitType::EU: Free_EU_List.enqueue(static_cast<ElecBay*>(bay)); break;
 	case UnitType::WU: Free_WU_List.enqueue(static_cast<WashBay*>(bay)); break;
+	case UnitType::RU: Free_RB_List.enqueue(static_cast<RescueBay*>(bay)); break;
 	}
 }
 
@@ -531,6 +767,8 @@ void Center::PrintInterface() const
 		WAIT_MU_List, WAIT_EU_List, WAIT_WU_List,
 		Free_MU_List, Free_EU_List, Free_WU_List,
 		SERV, CNCL, FNSH);
+	ui.PrintBonusScreen(VIP_REDY, VIP_MU_List, VIP_EU_List, VIP_WU_List,
+		COMBO_WAIT, RMOT, Free_RB_List, RESC);
 }
 
 bool Center::WriteOutputFile(const char* fileName)
@@ -541,7 +779,7 @@ bool Center::WriteOutputFile(const char* fileName)
 
 	fout << left
 		<< setw(8) << "FT" << setw(8) << "CID" << setw(8) << "PT" << setw(8) << "VT"
-		<< setw(8) << "TW" << setw(8) << "TS" << "State" << endl;
+		<< setw(8) << "TW" << setw(8) << "TS" << setw(8) << "State" << "Type" << endl;
 
 	CarStack doneF;
 	CarStack doneC;
@@ -550,6 +788,8 @@ bool Center::WriteOutputFile(const char* fileName)
 	long long sumTW = 0, sumTS = 0;
 	long long sumTW_SS = 0, sumTW_FS = 0;
 	int countSS = 0, countFS = 0;
+	int countN = 0, countVIP = 0, countCombo = 0, countRemote = 0;
+	long long sumTW_N = 0, sumTW_VIP = 0, sumTW_Combo = 0, sumTW_Remote = 0;
 
 	while (true)
 	{
@@ -570,15 +810,38 @@ bool Center::WriteOutputFile(const char* fileName)
 			finished++;
 			sumTW += car->getTW();
 			sumTS += car->getTS();
-			if (car->getSequenceType() == SequenceType::SS)
+			if (car->isCombo())
 			{
-				sumTW_SS += car->getTW();
-				countSS++;
+				sumTW_Combo += car->getTW();
+				countCombo++;
+			}
+			else if (car->isRemote())
+			{
+				sumTW_Remote += car->getTW();
+				countRemote++;
 			}
 			else
 			{
-				sumTW_FS += car->getTW();
-				countFS++;
+				if (car->isVIP())
+				{
+					sumTW_VIP += car->getTW();
+					countVIP++;
+				}
+				else
+				{
+					sumTW_N += car->getTW();
+					countN++;
+				}
+				if (car->getSequenceType() == SequenceType::SS)
+				{
+					sumTW_SS += car->getTW();
+					countSS++;
+				}
+				else
+				{
+					sumTW_FS += car->getTW();
+					countFS++;
+				}
 			}
 		}
 		else
@@ -594,7 +857,15 @@ bool Center::WriteOutputFile(const char* fileName)
 		fout << setw(8) << car->getFT();
 		fout << "C" << setw(7) << car->getID();
 		fout << setw(8) << car->getPT() << setw(8) << car->getVT()
-			<< setw(8) << car->getTW() << setw(8) << car->getTS() << state << endl;
+			<< setw(8) << car->getTW() << setw(8) << car->getTS() << setw(8) << state;
+		switch (car->getType())
+		{
+		case CarType::VIP:    fout << "VIP" << car->getVIPLevel(); break;
+		case CarType::COMBO:  fout << "COMBO"; break;
+		case CarType::REMOTE: fout << "REMOTE"; break;
+		default:              fout << "N"; break;
+		}
+		fout << endl;
 	}
 
 	Car* car;
@@ -627,6 +898,19 @@ bool Center::WriteOutputFile(const char* fileName)
 		fout << "=> " << reduction << "% latency reduction via FS" << endl;
 	else
 		fout << "=> " << -reduction << "% latency increase via FS" << endl;
+
+	fout << endl << "------------------------   Bonus Statistics   ------------------------" << endl;
+	fout << "Finished Normal Cars = " << countN << " | Avg Waiting Time (TW) = "
+		<< (countN ? static_cast<double>(sumTW_N) / countN : 0.0) << " timesteps" << endl;
+	fout << "Finished VIP Cars = " << countVIP << " | VIP Avg Waiting Time (TW) = "
+		<< (countVIP ? static_cast<double>(sumTW_VIP) / countVIP : 0.0) << " timesteps" << endl;
+	fout << "Finished COMBO Cars = " << countCombo << " | COMBO Avg Waiting Time (TW) = "
+		<< (countCombo ? static_cast<double>(sumTW_Combo) / countCombo : 0.0) << " timesteps" << endl;
+	fout << "Rescued Remote Cars = " << countRemote << " | Remote Avg Waiting Time (TW) = "
+		<< (countRemote ? static_cast<double>(sumTW_Remote) / countRemote : 0.0) << " timesteps" << endl;
+	fout << "Avg Rescue Response Time (request -> RB arrives) = "
+		<< (rescuedCount ? static_cast<double>(rescueResponseSum) / rescuedCount : 0.0) << " timesteps"
+		<< " | RB Utilization = " << BayUtilization(rescueBays, N_RB) << "%" << endl;
 
 	return true;
 }

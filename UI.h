@@ -9,6 +9,7 @@
 #include "Lists/LATE_List.h"
 #include "Lists/WaitLists.h"
 #include "Lists/CarStack.h"
+#include "Lists/VIPList.h"
 using namespace std;
 
 class UI
@@ -45,6 +46,10 @@ public:
 		const LinkedQueue<MechBay*>& freeMechBays, const LinkedQueue<ElecBay*>& freeElecBays,
 		const LinkedQueue<WashBay*>& freeWashBays,
 		const priQueue<Car*>& serv, const CarStack& cncl, const CarStack& fnsh) const;
+
+	void PrintBonusScreen(const VIPList& vipRedy, const VIPList& vipMU, const VIPList& vipEU, const VIPList& vipWU,
+		const LinkedQueue<Car*>& comboWait, const LinkedQueue<Car*>& rmot,
+		const LinkedQueue<RescueBay*>& freeRescueBays, const priQueue<Car*>& resc) const;
 
 	bool WaitForKey() const;
 	void PrintSkippingToEnd() const;

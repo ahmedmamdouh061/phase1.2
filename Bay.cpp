@@ -49,6 +49,7 @@ char Bay::getPrefix() const
 	case UnitType::MU: return 'M';
 	case UnitType::EU: return 'E';
 	case UnitType::WU: return 'W';
+	case UnitType::RU: return 'R';
 	}
 	return '?';
 }
@@ -63,6 +64,8 @@ DiagBay::DiagBay(int id) : Bay(id, UnitType::DU) {}
 MechBay::MechBay(int id) : Bay(id, UnitType::MU) {}
 
 ElecBay::ElecBay(int id) : Bay(id, UnitType::EU) {}
+
+RescueBay::RescueBay(int id) : Bay(id, UnitType::RU) {}
 
 WashBay::WashBay(int id, int cap) : Bay(id, UnitType::WU, cap) {}
 
