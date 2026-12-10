@@ -65,6 +65,7 @@ private:
 	void ArriveCars();
 	void RescheduleEarlyCar();
 	void CancelLateCar();
+	bool CancelAfterDiagnosis(Car* car);
 	void MoveEarlyCarsToRedy();
 	void MoveLateCarsToRedy();
 	void AssignDiagnosisBays();

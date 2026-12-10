@@ -237,11 +237,17 @@ void Center::FinishDiagnosis()
 
 		car->GenerateRandomServices();
 
-		if (RandomEventHappens(Pcancel))
-			CancelCar(car);
-		else
+		if (!CancelAfterDiagnosis(car))
 			MoveToWaitList(car);
 	}
+}
+
+bool Center::CancelAfterDiagnosis(Car* car)
+{
+	if (!RandomEventHappens(Pcancel))
+		return false;
+	CancelCar(car);
+	return true;
 }
 
 void Center::ArriveCars()
