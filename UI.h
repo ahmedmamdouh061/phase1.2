@@ -1,15 +1,24 @@
 #pragma once
 #include <iostream>
+#include "Defs.h"
 using namespace std;
 
 class UI
 {
+private:
+	SimMode mode;
+
 public:
-	void PrintStartMessage() const;
+	UI();
+
+	SimMode ReadMode();
+	SimMode getMode() const;
+
+	void ReadFileName(const char* prompt, char* name, int size) const;
+	void PrintError(const char* message) const;
+
 	void PrintTimestep(int timestep) const;
-
 	void PrintSectionHeader(const char* title) const;
-
 	void PrintSubHeader(const char* title) const;
 
 	template <typename L>
@@ -23,8 +32,9 @@ public:
 	}
 
 	bool WaitForKey() const;
-
 	void PrintSkippingToEnd() const;
 
+	void PrintSilentStart() const;
 	void PrintSimulationEnd(int timestep, int finished, int cancelled) const;
+	void PrintOutputCreated(const char* fileName) const;
 };

@@ -1,4 +1,5 @@
 #pragma once
+#include <fstream>
 #include "Defs.h"
 #include "Car.h"
 #include "Bay.h"
@@ -22,6 +23,9 @@ private:
 	int N_DU, N_MU, N_EU, N_WU;
 	int WB_Cap;
 	int Pcancel, Presc;
+
+	int onTimeCarsForLate;
+	int newOnTimeArrivals;
 
 	DiagBay** diagBays;
 	MechBay** mechBays;
@@ -51,36 +55,52 @@ private:
 
 	UI ui;
 
-	void CreateBays(int nDU, int nMU, int nEU, int nWU, int wbCap);
-	void GenerateRandomCars(int n);
+	bool LoadInputFile(const char* fileName);
+	void CreateBays();
+	static int ParseCarID(const char* token);
 
-	void Step_IdleToArrivalLists();
-	void Step_ErlyToRedy();
-	void Step_LateRandomCancel();
-	void Step_LateToRedy();
-	void Step_AssignDiagBays();
-	void Step_FinishDiagnosis();
-	void Step_AssignServiceBays();
-	void Step_FinishService();
-	void SimulateRandomTimestep();
+	void SimulateTimestep();
+	void FinishServices();
+	void FinishDiagnosis();
+	void ArriveCars();
+	void RescheduleEarlyCar();
+	void CancelLateCar();
+	void MoveEarlyCarsToRedy();
+	void MoveLateCarsToRedy();
+	void AssignDiagnosisBays();
+	void AssignServiceBays();
+	void UpdateBaysBusyTime();
 
+	void AddToRedy(Car* car, bool onTime);
+	void MoveToWaitList(Car* car);
 	WaitList& GetWaitList(UnitType t);
-	void MoveToRandomWaitList(Car* car);
 	Bay* TakeFreeBay(UnitType t);
+	bool HasFreeBay(UnitType t) const;
 	void ReturnBay(Bay* bay);
 	void CancelCar(Car* car);
 	void FinishCar(Car* car);
-	UnitType RandomServiceUnit() const;
-	UnitType RandomBayType() const;
+	bool RandomEventHappens(int probability) const;
 	bool AllCarsDone() const;
 
 	void PrintInterface() const;
+	bool WriteOutputFile(const char* fileName);
+
+	template <typename B>
+	double BayUtilization(B** bays, int count) const
+	{
+		if (count <= 0 || currentTime <= 0)
+			return 0.0;
+		long long busy = 0;
+		for (int i = 0; i < count; i++)
+			busy += bays[i]->getBusyTime();
+		return 100.0 * busy / (static_cast<double>(currentTime) * count);
+	}
 
 public:
 	Center();
 	~Center();
 
-	void RunRandomSimulation();
+	void Run();
 
 	Center(const Center&) = delete;
 	Center& operator=(const Center&) = delete;

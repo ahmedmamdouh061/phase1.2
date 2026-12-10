@@ -1,9 +1,11 @@
 #include "Center.h"
 #include <cstdlib>
+#include <iomanip>
 
 Center::Center()
-	: currentTime(1), totalCars(0),
+	: currentTime(0), totalCars(0),
 	N_DU(0), N_MU(0), N_EU(0), N_WU(0), WB_Cap(0), Pcancel(0), Presc(0),
+	onTimeCarsForLate(0), newOnTimeArrivals(0),
 	diagBays(nullptr), mechBays(nullptr), elecBays(nullptr), washBays(nullptr),
 	CNCL(nullptr), FNSH(nullptr)
 {
@@ -25,20 +27,94 @@ Center::~Center()
 	if (CNCL) { while (CNCL->pop(car)) delete car; delete CNCL; }
 	if (FNSH) { while (FNSH->pop(car)) delete car; delete FNSH; }
 
-	for (int i = 0; i < N_DU; i++) delete diagBays[i];
-	for (int i = 0; i < N_MU; i++) delete mechBays[i];
-	for (int i = 0; i < N_EU; i++) delete elecBays[i];
-	for (int i = 0; i < N_WU; i++) delete washBays[i];
+	for (int i = 0; i < N_DU && diagBays; i++) delete diagBays[i];
+	for (int i = 0; i < N_MU && mechBays; i++) delete mechBays[i];
+	for (int i = 0; i < N_EU && elecBays; i++) delete elecBays[i];
+	for (int i = 0; i < N_WU && washBays; i++) delete washBays[i];
 	delete[] diagBays;
 	delete[] mechBays;
 	delete[] elecBays;
 	delete[] washBays;
 }
 
-void Center::CreateBays(int nDU, int nMU, int nEU, int nWU, int wbCap)
+int Center::ParseCarID(const char* token)
 {
-	N_DU = nDU; N_MU = nMU; N_EU = nEU; N_WU = nWU; WB_Cap = wbCap;
+	int id = 0;
+	bool found = false;
+	for (int i = 0; token[i] != '\0'; i++)
+	{
+		if (token[i] >= '0' && token[i] <= '9')
+		{
+			id = id * 10 + (token[i] - '0');
+			found = true;
+		}
+	}
+	return found ? id : -1;
+}
 
+bool Center::LoadInputFile(const char* fileName)
+{
+	ifstream fin(fileName);
+	if (!fin.is_open())
+	{
+		ui.PrintError("cannot open the input file.");
+		return false;
+	}
+
+	int nDU, nMU, nEU, nWU, cap, pCancel, pResc, m;
+	if (!(fin >> nDU >> nMU >> nEU >> nWU >> cap >> pCancel >> pResc >> m))
+	{
+		ui.PrintError("the input file header is not in the correct format.");
+		return false;
+	}
+	if (nDU < 1 || nMU < 1 || nEU < 1 || nWU < 1 || cap < 1 || m < 0)
+	{
+		ui.PrintError("every unit must have at least one bay and WB_Cap must be at least 1.");
+		return false;
+	}
+
+	N_DU = nDU; N_MU = nMU; N_EU = nEU; N_WU = nWU;
+	WB_Cap = cap;
+	Pcancel = pCancel < 0 ? 0 : (pCancel > 100 ? 100 : pCancel);
+	Presc = pResc < 0 ? 0 : (pResc > 100 ? 100 : pResc);
+
+	CreateBays();
+
+	CNCL = new ArrayStack<Car*>(m > 0 ? m : 1);
+	FNSH = new ArrayStack<Car*>(m > 0 ? m : 1);
+
+	totalCars = 0;
+	int lastVT = 0;
+	for (int i = 0; i < m; i++)
+	{
+		int vt, pt, dd;
+		char token[32];
+		if (!(fin >> vt >> setw(32) >> token >> pt >> dd))
+		{
+			ui.PrintError("the input file has fewer car lines than M. Only the loaded cars are simulated.");
+			break;
+		}
+		int id = ParseCarID(token);
+		if (id < 0)
+			id = i + 1;
+		if (dd < 1)
+			dd = 1;
+
+		Car* car = new Car(id, vt, pt, dd);
+		if (totalCars == 0 || vt >= lastVT)
+		{
+			IDLE.enqueue(car);
+			lastVT = vt;
+		}
+		else
+			IDLE.InsertCar(car);
+		totalCars++;
+	}
+	return true;
+}
+
+void Center::CreateBays()
+{
 	diagBays = new DiagBay*[N_DU];
 	for (int i = 0; i < N_DU; i++)
 	{
@@ -65,197 +141,284 @@ void Center::CreateBays(int nDU, int nMU, int nEU, int nWU, int wbCap)
 	}
 }
 
-void Center::GenerateRandomCars(int n)
+void Center::Run()
 {
-	totalCars = n;
-	CNCL = new ArrayStack<Car*>(n);
-	FNSH = new ArrayStack<Car*>(n);
+	char inputName[MAX_FILE_NAME];
+	char outputName[MAX_FILE_NAME];
 
-	int vt = 1;
-	for (int id = 1; id <= n; id++)
+	while (true)
 	{
-		vt += rand() % 2;
-		int pt = vt + (rand() % 11) - 5;
-		if (pt < 1) pt = 1;
-		int dd = 1 + rand() % 5;
-		IDLE.enqueue(new Car(id, vt, pt, dd));
+		ui.ReadFileName("Enter the input file name: ", inputName, MAX_FILE_NAME);
+		if (inputName[0] == '\0')
+			return;
+		if (LoadInputFile(inputName))
+			break;
+	}
+	ui.ReadFileName("Enter the output file name: ", outputName, MAX_FILE_NAME);
+
+	SimMode mode = ui.ReadMode();
+	bool stepByStep = (mode == SimMode::INTERACTIVE);
+	bool skipped = false;
+
+	if (mode == SimMode::SILENT)
+		ui.PrintSilentStart();
+
+	currentTime = 0;
+	while (!AllCarsDone())
+	{
+		currentTime++;
+		SimulateTimestep();
+
+		if (stepByStep)
+		{
+			PrintInterface();
+			if (!AllCarsDone())
+			{
+				stepByStep = ui.WaitForKey();
+				if (!stepByStep)
+				{
+					skipped = true;
+					ui.PrintSkippingToEnd();
+				}
+			}
+		}
+	}
+
+	if (mode == SimMode::INTERACTIVE)
+	{
+		if (skipped)
+			PrintInterface();
+		ui.PrintSimulationEnd(currentTime, FNSH->getCount(), CNCL->getCount());
+	}
+
+	if (WriteOutputFile(outputName))
+		ui.PrintOutputCreated(outputName);
+	else
+		ui.PrintError("cannot create the output file.");
+}
+
+void Center::SimulateTimestep()
+{
+	newOnTimeArrivals = 0;
+
+	FinishServices();
+	FinishDiagnosis();
+	ArriveCars();
+	RescheduleEarlyCar();
+	CancelLateCar();
+	MoveEarlyCarsToRedy();
+	MoveLateCarsToRedy();
+	AssignDiagnosisBays();
+	AssignServiceBays();
+	UpdateBaysBusyTime();
+}
+
+void Center::FinishServices()
+{
+	Car* car;
+	int pri;
+	while (SERV.peek(car, pri) && car->getCurrentEndTime() <= currentTime)
+	{
+		SERV.dequeue(car, pri);
+		car->CompleteService(currentTime);
+		ReturnBay(car->ReleaseBay());
+
+		if (car->HasServicesLeft())
+			MoveToWaitList(car);
+		else
+			FinishCar(car);
 	}
 }
 
-void Center::Step_IdleToArrivalLists()
+void Center::FinishDiagnosis()
 {
 	Car* car;
-	for (int i = 0; i < P1_IDLE_PICK && IDLE.dequeue(car); i++)
+	int pri;
+	while (DIAG.peek(car, pri) && car->getCurrentEndTime() <= currentTime)
 	{
-		switch (rand() % 3)
+		DIAG.dequeue(car, pri);
+		ReturnBay(car->ReleaseBay());
+
+		car->GenerateRandomServices();
+
+		if (RandomEventHappens(Pcancel))
+			CancelCar(car);
+		else
+			MoveToWaitList(car);
+	}
+}
+
+void Center::ArriveCars()
+{
+	Car* car;
+	while (IDLE.peek(car) && car->getVT() <= currentTime)
+	{
+		IDLE.dequeue(car);
+		if (car->getVT() < car->getPT())
 		{
-		case 0:
-			car->setStatus(CarStatus::LATE);
-			LATE.enqueue(car);
-			break;
-		case 1:
 			car->setStatus(CarStatus::ERLY);
 			ERLY.AddCar(car);
-			break;
-		default:
-			car->setStatus(CarStatus::REDY);
-			REDY.enqueue(car);
-			break;
+		}
+		else if (car->getVT() > car->getPT())
+		{
+			car->setStatus(CarStatus::LATE);
+			LATE.enqueue(car);
+		}
+		else
+		{
+			newOnTimeArrivals++;
+			AddToRedy(car, true);
 		}
 	}
 }
 
-void Center::Step_ErlyToRedy()
+void Center::RescheduleEarlyCar()
 {
+	if (ERLY.isEmpty() || !RandomEventHappens(Presc))
+		return;
+
 	Car* car;
-	int pri;
-	for (int i = 0; i < P1_ERLY_TO_REDY && ERLY.dequeue(car, pri); i++)
-	{
-		car->setStatus(CarStatus::REDY);
-		REDY.enqueue(car);
-	}
+	if (!ERLY.RemoveRandomCar(car))
+		return;
+
+	int base = (car->getPT() > currentTime) ? car->getPT() : currentTime;
+	int newPT = base + 1 + rand() % MAX_RESCHEDULE_DELAY;
+	int newVT = currentTime + 1 + rand() % (newPT - currentTime);
+
+	car->Reschedule(newVT, newPT);
+	IDLE.InsertCar(car);
 }
 
-void Center::Step_LateRandomCancel()
+void Center::CancelLateCar()
 {
-	if (rand() % 100 >= P1_LATE_CANCEL_PROB)
+	if (LATE.isEmpty() || !RandomEventHappens(Pcancel))
 		return;
+
 	Car* car;
 	if (LATE.CancelRandomCar(car))
 		CancelCar(car);
+
+	if (LATE.isEmpty())
+		onTimeCarsForLate = 0;
 }
 
-void Center::Step_LateToRedy()
+void Center::MoveEarlyCarsToRedy()
 {
 	Car* car;
-	for (int i = 0; i < P1_LATE_TO_REDY && LATE.dequeue(car); i++)
+	int pri;
+	while (ERLY.peek(car, pri) && car->getPT() <= currentTime)
 	{
-		car->setStatus(CarStatus::REDY);
-		REDY.enqueue(car);
+		ERLY.dequeue(car, pri);
+		AddToRedy(car, true);
+	}
+
+	if (REDY.isEmpty() && newOnTimeArrivals == 0)
+	{
+		for (int i = 0; i < MAX_EARLY_EXTRA_MOVES && ERLY.dequeue(car, pri); i++)
+			AddToRedy(car, false);
 	}
 }
 
-void Center::Step_AssignDiagBays()
+void Center::MoveLateCarsToRedy()
 {
-	DiagBay* bay;
+	bool noMoreOnTimeCars = IDLE.isEmpty() && ERLY.isEmpty();
+	int moved = 0;
 	Car* car;
-	while (!Free_DU_List.isEmpty() && !REDY.isEmpty())
+
+	while (moved < MAX_LATE_MOVES && !LATE.isEmpty()
+		&& (noMoreOnTimeCars || onTimeCarsForLate >= ONTIME_CARS_PER_LATE))
 	{
-		Free_DU_List.dequeue(bay);
+		LATE.dequeue(car);
+		if (!noMoreOnTimeCars)
+			onTimeCarsForLate -= ONTIME_CARS_PER_LATE;
+		AddToRedy(car, false);
+		moved++;
+	}
+
+	if (LATE.isEmpty())
+		onTimeCarsForLate = 0;
+}
+
+void Center::AssignDiagnosisBays()
+{
+	Car* car;
+	DiagBay* bay;
+	while (!REDY.isEmpty() && Free_DU_List.dequeue(bay))
+	{
 		REDY.dequeue(car);
-		int endTime = currentTime + P1_DIAG_TIME;
-		car->AssignBay(bay, endTime);
+		bay->addCar();
+		int endTime = currentTime + car->getDD();
+		car->AssignBay(bay, currentTime, endTime);
 		car->setStatus(CarStatus::DIAG);
 		DIAG.enqueue(car, -endTime);
 	}
 }
 
-void Center::Step_FinishDiagnosis()
+void Center::AssignServiceBays()
 {
-	Car* car;
-	int pri;
-	while (DIAG.peek(car, pri) && -pri <= currentTime)
+	UnitType units[3] = { UnitType::MU, UnitType::EU, UnitType::WU };
+	for (int i = 0; i < 3; i++)
 	{
-		DIAG.dequeue(car, pri);
-		Bay* bay = car->ReleaseBay();
-		ReturnBay(bay);
-
-		car->GenerateRandomServices();
-
-		if (rand() % 100 < P1_DIAG_CANCEL_PROB)
-			CancelCar(car);
-		else
-			MoveToRandomWaitList(car);
-	}
-}
-
-void Center::Step_AssignServiceBays()
-{
-	for (int i = 0; i < P1_WAIT_PICK; i++)
-	{
-		UnitType t = RandomBayType();
-		WaitList& waitList = GetWaitList(t);
-		if (waitList.isEmpty())
-			continue;
-
-		Bay* bay = TakeFreeBay(t);
-		if (!bay)
-			continue;
-
-		Car* car;
-		waitList.dequeue(car);
-		int endTime = currentTime + P1_SERV_TIME;
-		car->AssignBay(bay, endTime);
-		car->setStatus(CarStatus::SERV);
-		SERV.enqueue(car, -endTime);
-	}
-}
-
-void Center::Step_FinishService()
-{
-	Car* car;
-	int pri;
-	while (SERV.peek(car, pri) && -pri <= currentTime)
-	{
-		SERV.dequeue(car, pri);
-		Bay* bay = car->ReleaseBay();
-		UnitType servedBy = bay->getType();
-		ReturnBay(bay);
-
-		car->CompleteService(servedBy);
-
-		if (rand() % 100 < P1_FINISH_PROB)
-			FinishCar(car);
-		else
-			MoveToRandomWaitList(car);
-	}
-}
-
-void Center::SimulateRandomTimestep()
-{
-	Step_IdleToArrivalLists();
-	Step_ErlyToRedy();
-	Step_LateRandomCancel();
-	Step_LateToRedy();
-	Step_AssignDiagBays();
-	Step_FinishDiagnosis();
-	Step_AssignServiceBays();
-	Step_FinishService();
-}
-
-void Center::RunRandomSimulation()
-{
-	CreateBays(P1_N_DU, P1_N_MU, P1_N_EU, P1_N_WU, P1_WB_CAP);
-	GenerateRandomCars(P1_NUM_CARS);
-	currentTime = 1;
-
-	ui.PrintStartMessage();
-
-	bool stepByStep = true;
-
-	while (true)
-	{
-		SimulateRandomTimestep();
-
-		if (stepByStep)
-			PrintInterface();
-
-		if (AllCarsDone())
-			break;
-
-		if (stepByStep)
+		WaitList& waitList = GetWaitList(units[i]);
+		while (!waitList.isEmpty() && HasFreeBay(units[i]))
 		{
-			stepByStep = ui.WaitForKey();
-			if (!stepByStep)
-				ui.PrintSkippingToEnd();
+			Car* car;
+			waitList.dequeue(car);
+			Bay* bay = TakeFreeBay(units[i]);
+			int endTime = currentTime + car->getNextServiceDuration();
+			car->AssignBay(bay, currentTime, endTime);
+			car->setStatus(CarStatus::SERV);
+			SERV.enqueue(car, -endTime);
 		}
-		currentTime++;
+	}
+}
+
+void Center::UpdateBaysBusyTime()
+{
+	for (int i = 0; i < N_DU; i++) diagBays[i]->UpdateBusyTime();
+	for (int i = 0; i < N_MU; i++) mechBays[i]->UpdateBusyTime();
+	for (int i = 0; i < N_EU; i++) elecBays[i]->UpdateBusyTime();
+	for (int i = 0; i < N_WU; i++) washBays[i]->UpdateBusyTime();
+}
+
+void Center::AddToRedy(Car* car, bool onTime)
+{
+	car->setStatus(CarStatus::REDY);
+	REDY.enqueue(car);
+	if (onTime && !LATE.isEmpty())
+		onTimeCarsForLate++;
+}
+
+void Center::MoveToWaitList(Car* car)
+{
+	UnitType target = UnitType::MU;
+
+	if (car->getSequenceType() == SequenceType::SS)
+	{
+		car->getFirstServiceType(target);
+	}
+	else
+	{
+		UnitType units[3] = { UnitType::MU, UnitType::EU, UnitType::WU };
+		bool found = false;
+		int bestTotal = 0;
+		for (int i = 0; i < 3; i++)
+		{
+			if (!car->HasService(units[i]))
+				continue;
+			int total = GetWaitList(units[i]).GetTotalServiceTime();
+			if (!found || total < bestTotal)
+			{
+				bestTotal = total;
+				target = units[i];
+				found = true;
+			}
+		}
 	}
 
-	if (!stepByStep)
-		PrintInterface();
-
-	ui.PrintSimulationEnd(currentTime, FNSH->getCount(), CNCL->getCount());
+	car->setCurrentUnit(target);
+	car->setStatus(CarStatus::WAIT);
+	GetWaitList(target).enqueue(car);
 }
 
 WaitList& Center::GetWaitList(UnitType t)
@@ -268,45 +431,51 @@ WaitList& Center::GetWaitList(UnitType t)
 	}
 }
 
-void Center::MoveToRandomWaitList(Car* car)
+bool Center::HasFreeBay(UnitType t) const
 {
-	UnitType t = RandomBayType();
-	if (!car->HasService(t))
-		car->AddService(t, 1 + rand() % 10);
-
-	car->setCurrentUnit(t);
-	car->setStatus(CarStatus::WAIT);
-	GetWaitList(t).enqueue(car);
+	switch (t)
+	{
+	case UnitType::DU: return !Free_DU_List.isEmpty();
+	case UnitType::MU: return !Free_MU_List.isEmpty();
+	case UnitType::EU: return !Free_EU_List.isEmpty();
+	case UnitType::WU: return !Free_WU_List.isEmpty();
+	}
+	return false;
 }
 
 Bay* Center::TakeFreeBay(UnitType t)
 {
 	switch (t)
 	{
+	case UnitType::DU:
+	{
+		DiagBay* bay;
+		if (!Free_DU_List.dequeue(bay)) return nullptr;
+		bay->addCar();
+		return bay;
+	}
 	case UnitType::MU:
 	{
 		MechBay* bay;
-		return Free_MU_List.dequeue(bay) ? bay : nullptr;
+		if (!Free_MU_List.dequeue(bay)) return nullptr;
+		bay->addCar();
+		return bay;
 	}
 	case UnitType::EU:
 	{
 		ElecBay* bay;
-		return Free_EU_List.dequeue(bay) ? bay : nullptr;
+		if (!Free_EU_List.dequeue(bay)) return nullptr;
+		bay->addCar();
+		return bay;
 	}
 	case UnitType::WU:
 	{
 		WashBay* bay;
-		if (!Free_WU_List.peek(bay))
-			return nullptr;
+		if (!Free_WU_List.peek(bay)) return nullptr;
 		bay->addCar();
 		if (bay->isFull())
 			Free_WU_List.dequeue(bay);
 		return bay;
-	}
-	case UnitType::DU:
-	{
-		DiagBay* bay;
-		return Free_DU_List.dequeue(bay) ? bay : nullptr;
 	}
 	}
 	return nullptr;
@@ -314,26 +483,20 @@ Bay* Center::TakeFreeBay(UnitType t)
 
 void Center::ReturnBay(Bay* bay)
 {
+	if (!bay)
+		return;
+
+	bool wasFull = bay->isFull();
+	bay->removeCar();
+	if (!wasFull)
+		return;
+
 	switch (bay->getType())
 	{
-	case UnitType::DU:
-		Free_DU_List.enqueue(static_cast<DiagBay*>(bay));
-		break;
-	case UnitType::MU:
-		Free_MU_List.enqueue(static_cast<MechBay*>(bay));
-		break;
-	case UnitType::EU:
-		Free_EU_List.enqueue(static_cast<ElecBay*>(bay));
-		break;
-	case UnitType::WU:
-	{
-		WashBay* wb = static_cast<WashBay*>(bay);
-		bool wasFull = wb->isFull();
-		wb->removeCar();
-		if (wasFull)
-			Free_WU_List.enqueue(wb);
-		break;
-	}
+	case UnitType::DU: Free_DU_List.enqueue(static_cast<DiagBay*>(bay)); break;
+	case UnitType::MU: Free_MU_List.enqueue(static_cast<MechBay*>(bay)); break;
+	case UnitType::EU: Free_EU_List.enqueue(static_cast<ElecBay*>(bay)); break;
+	case UnitType::WU: Free_WU_List.enqueue(static_cast<WashBay*>(bay)); break;
 	}
 }
 
@@ -349,19 +512,9 @@ void Center::FinishCar(Car* car)
 	FNSH->push(car);
 }
 
-UnitType Center::RandomServiceUnit() const
+bool Center::RandomEventHappens(int probability) const
 {
-	return static_cast<UnitType>(1 + rand() % 3);
-}
-
-UnitType Center::RandomBayType() const
-{
-	int r = rand() % 100;
-	if (r < P1_MB_PROB)
-		return UnitType::MU;
-	if (r < P1_MB_PROB + P1_EB_PROB)
-		return UnitType::EU;
-	return UnitType::WU;
+	return (1 + rand() % 100) <= probability;
 }
 
 bool Center::AllCarsDone() const
@@ -405,4 +558,103 @@ void Center::PrintInterface() const
 
 	ui.PrintSectionHeader("FNSH Cars [CarID, FinishTime]");
 	ui.PrintList("DONE", *FNSH);
+}
+
+bool Center::WriteOutputFile(const char* fileName)
+{
+	ofstream fout(fileName);
+	if (!fout.is_open())
+		return false;
+
+	fout << left
+		<< setw(8) << "FT" << setw(8) << "CID" << setw(8) << "PT" << setw(8) << "VT"
+		<< setw(8) << "TW" << setw(8) << "TS" << "State" << endl;
+
+	int size = (totalCars > 0) ? totalCars : 1;
+	ArrayStack<Car*> doneF(size);
+	ArrayStack<Car*> doneC(size);
+
+	int finished = 0, cancelled = 0, rescheduled = 0;
+	long long sumTW = 0, sumTS = 0;
+	long long sumTW_SS = 0, sumTW_FS = 0;
+	int countSS = 0, countFS = 0;
+
+	while (true)
+	{
+		Car* f = nullptr;
+		Car* c = nullptr;
+		bool hasF = FNSH->peek(f);
+		bool hasC = CNCL->peek(c);
+		if (!hasF && !hasC)
+			break;
+
+		Car* car;
+		char state;
+		if (hasF && (!hasC || f->getFT() >= c->getFT()))
+		{
+			FNSH->pop(car);
+			doneF.push(car);
+			state = 'F';
+			finished++;
+			sumTW += car->getTW();
+			sumTS += car->getTS();
+			if (car->getSequenceType() == SequenceType::SS)
+			{
+				sumTW_SS += car->getTW();
+				countSS++;
+			}
+			else
+			{
+				sumTW_FS += car->getTW();
+				countFS++;
+			}
+		}
+		else
+		{
+			CNCL->pop(car);
+			doneC.push(car);
+			state = 'C';
+			cancelled++;
+		}
+		if (car->isRescheduled())
+			rescheduled++;
+
+		fout << setw(8) << car->getFT();
+		fout << "C" << setw(7) << car->getID();
+		fout << setw(8) << car->getPT() << setw(8) << car->getVT()
+			<< setw(8) << car->getTW() << setw(8) << car->getTS() << state << endl;
+	}
+
+	Car* car;
+	while (doneF.pop(car)) FNSH->push(car);
+	while (doneC.pop(car)) CNCL->push(car);
+
+	double avgTW = finished ? static_cast<double>(sumTW) / finished : 0.0;
+	double avgTS = finished ? static_cast<double>(sumTS) / finished : 0.0;
+	double ratio = (avgTS > 0) ? 100.0 * avgTW / avgTS : 0.0;
+	double cancelRate = totalCars ? 100.0 * cancelled / totalCars : 0.0;
+	double rescRate = totalCars ? 100.0 * rescheduled / totalCars : 0.0;
+	double avgSS = countSS ? static_cast<double>(sumTW_SS) / countSS : 0.0;
+	double avgFS = countFS ? static_cast<double>(sumTW_FS) / countFS : 0.0;
+	double reduction = (avgSS > 0) ? 100.0 * (avgSS - avgFS) / avgSS : 0.0;
+
+	fout << fixed << setprecision(1);
+	fout << endl << "---------------------------   Statistics   ---------------------------" << endl;
+	fout << "Total Simulation Time = " << currentTime << " | Total Cars = " << totalCars << endl;
+	fout << "Finished Cars = " << finished << " | Cancelled Cars = " << cancelled << endl;
+	fout << "Avg Waiting Time (TW) = " << avgTW << " timesteps | Avg Service Time (TS) = " << avgTS << " timesteps" << endl;
+	fout << "Average Wait-to-Service Ratio: " << ratio << "%   (Avg wait/Avg Service)" << endl;
+	fout << "Bay Utilization: MB = " << BayUtilization(mechBays, N_MU)
+		<< "%, WB = " << BayUtilization(washBays, N_WU)
+		<< "%, EB = " << BayUtilization(elecBays, N_EU)
+		<< "%, DB = " << BayUtilization(diagBays, N_DU) << "%" << endl;
+	fout << "Cancellation Rate = " << cancelRate << "% | Rescheduling Rate = " << rescRate << "%" << endl;
+	fout << "Flexible Sequence (FS) Average WT: " << avgFS << " timesteps" << endl;
+	fout << "Strict Sequence (SS) Average WT: " << avgSS << " timesteps" << endl;
+	if (reduction >= 0)
+		fout << "=> " << reduction << "% latency reduction via FS" << endl;
+	else
+		fout << "=> " << -reduction << "% latency increase via FS" << endl;
+
+	return true;
 }

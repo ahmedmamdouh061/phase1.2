@@ -8,15 +8,26 @@ class Bay
 protected:
 	int ID;
 	UnitType type;
+	int capacity;
+	int carsInside;
 	int busyTime;
 
 public:
-	Bay(int id, UnitType t);
+	Bay(int id, UnitType t, int cap = 1);
 	virtual ~Bay() {}
 
 	int getID() const;
 	UnitType getType() const;
+	int getCapacity() const;
+	int getRemainingCapacity() const;
 	int getBusyTime() const;
+
+	bool isFull() const;
+	bool isOccupied() const;
+	bool addCar();
+	bool removeCar();
+
+	void UpdateBusyTime();
 
 	char getPrefix() const;
 
@@ -43,18 +54,8 @@ public:
 
 class WashBay : public Bay
 {
-private:
-	int capacity;
-	int carsInside;
-
 public:
 	WashBay(int id, int cap);
-
-	int getCapacity() const;
-	int getRemainingCapacity() const;
-	bool isFull() const;
-	bool addCar();
-	bool removeCar();
 
 	void Print(ostream& out) const override;
 };

@@ -1,102 +1,86 @@
-# Car Service Center: Phase 1.2
+# Car Service Center: Phase 2
 
 CMPS103 Data Structures and Algorithms, Fall 2026, Team T14
 
-Phase 1.2: implement and test all the data structures of the project, plus the
-**random simulator** that moves cars through every list.
+The full simulation: cars are loaded from an input file, go through the real rules of the
+center, and an output file with all cars and statistics is created at the end.
 
 ## How to run
 
 **Visual Studio:** open `CarServiceCenter.sln` and press **Ctrl+F5**.
-If VS asks to "Retarget Projects", click **OK**.
+**Other compilers:** `g++ -std=c++17 *.cpp -o CarServiceCenter`
 
-**Other compilers:** `g++ -std=c++17 *.cpp -o CarServiceCenter`, or use `CMakeLists.txt`.
+The program asks for:
+1. **Input file name**, e.g. `TestFiles/input1_small.txt`. If the file can't be opened, it asks again.
+2. **Output file name**, e.g. `output1.txt`.
+3. **Mode:** `1` = Interactive, `2` = Silent.
 
-The program runs in **interactive mode** (the only mode required in Phase 1): it prints all
-lists each timestep and waits for the user ("PRESS N TO MOVE TO NEXT STEP, OR E TO GO TO THE END !").
-A run ends by itself when all cars are in FNSH or CNCL, after about **430–550 timesteps**.
+- **Interactive:** prints all lists each timestep. **N** = next timestep, **E** = go to the end.
+- **Silent:** prints only `Simulation Starts in Silent mode ...` and `Simulation ends, Output file created`.
+- The output file is **always** created, in both modes.
 
-- **N** → next timestep (step by step). Any other key is ignored.
-- **E** → go to the end: the remaining timesteps run without stopping, then the last
-  timestep's lists and the result are printed
+In Visual Studio, file names are relative to the project folder (where the `.sln` is).
 
-## Phase 1.2 only
+## Input file format
 
-This code contains only what Phase 1.2 asks for. None of the Phase 2 logic is included:
-no input/output files, no silent mode, no real assignment rules (ERLY/LATE/FS logic),
-no rescheduling, no statistics calculations. The data members for those values (Car TW/TS,
-Bay busy time, Center Pcancel/Presc) are declared because Phase 1.2 asks for the
-"Full data members of classes".
+```
+N_DU N_MU N_EU N_WU      bays in each unit (each must be at least 1)
+WB_Cap                   capacity of each wash bay
+Pcancel Presc            cancel / reschedule probabilities (0..100)
+M                        number of cars
+VT CID PT DD             one line per car, sorted by VT  (CID may be 12 or C12)
+```
 
-The list operations `IDLE_List::InsertCar` and `ERLY_List::RemoveRandomCar` are kept because
-Phase 1.2 requires "Full implementation for all data structures" and "all the lists of the project
-should be fully operating in phase 1". They are list operations from our Phase 1.1 report, not
-Phase 2 logic.
+`TestFiles/` has 6 sample inputs: small, balanced, busy, many late cars, many early cars,
+and a large one (500 cars).
+
+## Output file format
+
+One line per car, sorted **descending by finish time**: `FT CID PT VT TW TS State`
+(`F` = finished, `C` = cancelled), then the statistics block.
+
+## Each timestep, in this order
+
+1. **Finish services:** cars whose service ended leave their bay. If services remain, they go to
+   the next waiting list; if not, they go to **FNSH**.
+2. **Finish diagnosis:** cars leave their diagnosis bay and get random services (1–3 different types,
+   durations 1–10) and a random **SS/FS** type. With probability **Pcancel** they cancel; otherwise
+   they go to a waiting list.
+3. **Arrivals:** cars with `VT = current timestep` leave **IDLE**: `VT < PT` → **ERLY**, `VT > PT` →
+   **LATE**, `VT = PT` → **REDY** (on-time).
+4. **Rescheduling:** with probability **Presc**, a random **ERLY** car gets a new PT (later than the
+   old one) and a new VT (after the current timestep) and goes back to **IDLE** in VT order.
+5. **Late cancellation:** with probability **Pcancel**, a random **LATE** car (any position) cancels.
+6. **Early cars:** ERLY cars whose PT has come move to REDY. If REDY is empty and no on-time car
+   arrived this timestep, up to **3** cars from the top of ERLY move to REDY.
+7. **Late cars:** a late car moves to REDY after **3 on-time cars** entered REDY while it was waiting.
+   At most **2** late cars move per timestep.
+8. **Diagnosis:** each free diagnosis bay takes a car from REDY for **DD** timesteps.
+9. **Services:** each free bay takes the first car from its waiting list (FCFS) for that service's
+   duration. A wash bay takes cars until it is full.
+10. **Bay busy time** is updated for utilization.
+
+**Waiting list choice:** an **SS** car joins the list of its next service in order. An **FS** car joins,
+among its remaining services, the list with the **minimum total service time**.
+
+## Choices where the description leaves room
+
+- **Probabilities:** a random number 1–100 is drawn; the event happens if it is ≤ the probability.
+  So 0 means never and 100 means always.
+- **On-time cars for the late rule:** on-time arrivals and early cars that reach their PT. Early cars
+  moved by the "REDY is empty" exception don't count.
+- **No more on-time cars:** once IDLE and ERLY are both empty, no on-time car can ever arrive again,
+  so late cars move without the 3-car condition (still at most 2 per timestep). Otherwise they would
+  wait forever and the simulation would never end.
+- **TW / TS:** TS = time inside service bays. TW = FT − VT − TS, so diagnosis time counts as
+  waiting, as the definition says ("not in a service bay"). For a rescheduled car, VT is its new VT.
+- **Averages** (TW, TS, SS/FS WT) are over **finished** cars. Cancelled cars are in the rates.
+- **Bay utilization:** a bay is busy in a timestep if at least one car is inside it (for wash bays
+  too). Utilization = busy timesteps / (total simulation time × number of bays).
 
 ## Project rules followed
 
 - Every data structure is the **lab code** (`DS/`) or a class **derived** from it (`Lists/`).
 - **No STL, no global variables, no `friend`.** Constants are enum values in `Defs.h`.
-- **Lists of pointers:** each `Car` and `Bay` is allocated once. Moving a car between
-  lists moves the pointer only.
-- No "busy bays" list: each car in DIAG/SERV points to its bay (`Car::assignedBay`).
-
-## Files
-
-| Folder / file | What it is |
-|---|---|
-| `DS/` | Lab 3 files: `Node`, `QueueADT`, `LinkedQueue`, `priNode`, `priQueue`, `StackADT`, `ArrayStack` |
-| `Lists/IDLE_List.h` | Queue + `InsertCar()` (sorted by VT, for rescheduled cars) |
-| `Lists/ERLY_List.h` | PriQueue by PT (priority = -PT) + `RemoveRandomCar()` (rescheduling) |
-| `Lists/LATE_List.h` | Queue + `CancelRandomCar()` (cancellation) |
-| `Lists/WaitLists.h` | `WAIT_MU`, `WAIT_EU`, `WAIT_WU`: queues + running `GetTotalServiceTime()` (for FS cars) |
-| `Lists/RequiredServices.h` | Car's service list: queue of `[type, duration]` + `RemoveByType()` (for FS cars) |
-| `Car.h/.cpp` | Car data members, `Print()`, `operator<<(Car*)` (prints based on the car's status) |
-| `Bay.h/.cpp` | `Bay` base + `DiagBay`, `MechBay`, `ElecBay`, `WashBay` (capacity), `operator<<(Bay*)` |
-| `Center.h/.cpp` | Owns all cars, bays and lists. Runs the random simulator |
-| `UI.h/.cpp` | All console input/output: the timestep screen and the N / E keys |
-| `Defs.h` | Enums (`CarStatus`, `UnitType`, `SequenceType`) and the Phase 1 simulator constants |
-
-## Changes to the lab code
-
-The project document asks to "add Print and count to ALL DS". Lab-code changes are marked `[Project]`:
-
-- `LinkedQueue`, `priQueue`, `ArrayStack`: added `count` / `getCount()` and `print(separator, maxItems)`.
-- `ArrayStack`: the size is now a constructor parameter. The lab's fixed 100 is too small for 1000+ cars.
-- `Node.h`: moved `#endif` to the end of the file (it was before the function definitions).
-- `priQueue`, `ArrayStack`: copying disabled (they own their memory).
-
-## Lists in `Center` (from the Phase 1.1 report)
-
-| List | Type | Main ops |
-|---|---|---|
-| IDLE | `IDLE_List` (Queue) | enqueue/dequeue O(1), InsertCar O(n) |
-| ERLY | `ERLY_List` (PriQueue by PT) | enqueue O(n), dequeue O(1), RemoveRandomCar O(n) |
-| LATE | `LATE_List` (Queue) | enqueue/dequeue O(1), CancelRandomCar O(n) |
-| REDY | `LinkedQueue<Car*>` | O(1) |
-| Free diagnosis bays | `LinkedQueue<DiagBay*>` | O(1) |
-| DIAG | `priQueue<Car*>` by diagnosis end time | enqueue O(n), dequeue O(1) |
-| WAIT_MU / EU / WU | `WAIT_MU`, `WAIT_EU`, `WAIT_WU` | O(1) incl. total service time |
-| Free MB / EB | `LinkedQueue<MechBay*>`, `LinkedQueue<ElecBay*>` | O(1) |
-| Free WB | `LinkedQueue<WashBay*>`: a bay stays while it has capacity, re-enters when a car leaves | O(1) |
-| SERV | `priQueue<Car*>` by service end time | enqueue O(n), dequeue O(1) |
-| CNCL / FNSH | `ArrayStack<Car*>`: top = latest time, so printing is already descending | O(1) |
-
-## Random simulator (project document, "Random Simulation Function Details")
-
-`Center::SimulateRandomTimestep()` runs steps 2.1–2.10 in order; each step is its own
-function (`Step_...`). Step 2.11 is `Center::PrintInterface()`. The run ends when all
-cars are in FNSH or CNCL.
-
-Choices we made where the document leaves it open:
-
-- **1000 cars** generated sorted by VT, PT within ±5 of VT, DD 1–5.
-- **Bays:** 10 diagnosis, 15 mechanical, 8 electrical, 3 wash (capacity 3). These are in `Defs.h`.
-- **Random WAIT list** uses the same odds as the bays in step 2.8 (MU 60%, EU 30%, WU 10%).
-  With equal odds a third of the cars wait for the wash unit while a wash bay is picked only
-  10% of the time. The WB list then keeps growing and a run takes ~1400 timesteps.
-  To switch back, change `RandomBayType()` to `RandomServiceUnit()` in
-  `Center::MoveToRandomWaitList`.
-- At diagnosis each car gets a random service list (1–3 services, durations 1–10) and SS/FS.
-  The phase 1 timing still uses the fixed 3 (diagnosis) and 4 (service) timesteps.
-- Bay IDs print as `D1`, `M3`, `E2`, `W1`. Free wash bays print their remaining capacity: `W1(2)`.
+- **Lists of pointers:** each car and bay is allocated once.
+- The lists match the instructors' Recommended DS sheet.

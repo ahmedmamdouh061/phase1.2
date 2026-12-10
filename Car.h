@@ -9,7 +9,6 @@ class Bay;
 class Car
 {
 private:
-
 	int ID;
 	int VT;
 	int PT;
@@ -21,6 +20,7 @@ private:
 	CarStatus status;
 	Bay* assignedBay;
 	UnitType currentUnit;
+	int currentStartTime;
 	int currentEndTime;
 
 	int FT;
@@ -48,25 +48,24 @@ public:
 	bool isRescheduled() const;
 
 	void setStatus(CarStatus s);
-
-	void AssignBay(Bay* bay, int endTime);
-
-	Bay* ReleaseBay();
-
 	void setCurrentUnit(UnitType u);
+
+	void AssignBay(Bay* bay, int startTime, int endTime);
+	Bay* ReleaseBay();
 
 	void GenerateRandomServices();
 	void AddService(UnitType type, int duration);
 	bool HasService(UnitType type) const;
 	bool HasServicesLeft() const;
 	int getServicesCount() const;
-
+	bool getFirstServiceType(UnitType& type) const;
 	int getNextServiceDuration() const;
 
-	void CompleteService(UnitType t);
+	void CompleteService(int currentTimestep);
 
 	void Finish(int timestep);
 	void Cancel(int timestep);
+	void Reschedule(int newVT, int newPT);
 
 	void Print(ostream& out) const;
 };

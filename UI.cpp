@@ -4,9 +4,60 @@
 #include <conio.h>
 #endif
 
-void UI::PrintStartMessage() const
+UI::UI() : mode(SimMode::INTERACTIVE)
 {
-	cout << "Car Service Center - Phase 1 Random Simulation (interactive mode)" << endl;
+}
+
+SimMode UI::ReadMode()
+{
+	int choice = 0;
+	while (choice != 1 && choice != 2)
+	{
+		cout << "Select the program mode:" << endl;
+		cout << "  1) Interactive mode" << endl;
+		cout << "  2) Silent mode" << endl;
+		cout << "Your choice: ";
+		if (!(cin >> choice))
+		{
+			if (cin.eof())
+			{
+				choice = 2;
+				break;
+			}
+			cin.clear();
+			choice = 0;
+		}
+		cin.ignore(10000, '\n');
+	}
+	mode = (choice == 1) ? SimMode::INTERACTIVE : SimMode::SILENT;
+	return mode;
+}
+
+SimMode UI::getMode() const
+{
+	return mode;
+}
+
+void UI::ReadFileName(const char* prompt, char* name, int size) const
+{
+	name[0] = '\0';
+	while (name[0] == '\0')
+	{
+		cout << prompt;
+		if (!cin.getline(name, size))
+		{
+			if (cin.eof())
+				return;
+			cin.clear();
+			cin.ignore(10000, '\n');
+			name[0] = '\0';
+		}
+	}
+}
+
+void UI::PrintError(const char* message) const
+{
+	cout << "Error: " << message << endl;
 }
 
 void UI::PrintTimestep(int timestep) const
@@ -51,8 +102,19 @@ void UI::PrintSkippingToEnd() const
 	cout << endl << "Going to the end of the simulation ..." << endl;
 }
 
+void UI::PrintSilentStart() const
+{
+	cout << "Simulation Starts in Silent mode ..." << endl;
+}
+
 void UI::PrintSimulationEnd(int timestep, int finished, int cancelled) const
 {
 	cout << endl << "Simulation ended at timestep " << timestep
 		<< ": " << finished << " finished, " << cancelled << " cancelled." << endl;
+}
+
+void UI::PrintOutputCreated(const char* fileName) const
+{
+	cout << "Simulation ends, Output file created" << endl;
+	cout << "Output file: " << fileName << endl;
 }

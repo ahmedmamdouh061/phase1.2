@@ -5,7 +5,7 @@
 Car::Car(int id, int vt, int pt, int dd)
 	: ID(id), VT(vt), PT(pt), DD(dd),
 	seqType(SequenceType::SS), status(CarStatus::IDLE), assignedBay(nullptr),
-	currentUnit(UnitType::DU), currentEndTime(-1),
+	currentUnit(UnitType::DU), currentStartTime(-1), currentEndTime(-1),
 	FT(-1), CT(-1), TW(0), TS(0), rescheduled(false)
 {
 }
@@ -27,9 +27,12 @@ bool Car::isRescheduled() const { return rescheduled; }
 
 void Car::setStatus(CarStatus s) { status = s; }
 
-void Car::AssignBay(Bay* bay, int endTime)
+void Car::setCurrentUnit(UnitType u) { currentUnit = u; }
+
+void Car::AssignBay(Bay* bay, int startTime, int endTime)
 {
 	assignedBay = bay;
+	currentStartTime = startTime;
 	currentEndTime = endTime;
 	if (bay)
 		currentUnit = bay->getType();
@@ -39,20 +42,29 @@ Bay* Car::ReleaseBay()
 {
 	Bay* bay = assignedBay;
 	assignedBay = nullptr;
+	currentStartTime = -1;
 	currentEndTime = -1;
 	return bay;
 }
 
-void Car::setCurrentUnit(UnitType u) { currentUnit = u; }
-
 void Car::GenerateRandomServices()
 {
-	int n = 1 + rand() % 3;
+	UnitType types[3] = { UnitType::MU, UnitType::EU, UnitType::WU };
+	for (int i = 2; i > 0; i--)
+	{
+		int j = rand() % (i + 1);
+		UnitType tmp = types[i];
+		types[i] = types[j];
+		types[j] = tmp;
+	}
+
+	int n = MIN_SERVICES_PER_CAR + rand() % (MAX_SERVICES_PER_CAR - MIN_SERVICES_PER_CAR + 1);
 	for (int i = 0; i < n; i++)
 	{
-		UnitType t = static_cast<UnitType>(1 + rand() % 3);
-		AddService(t, 1 + rand() % 10);
+		int duration = MIN_SERVICE_DURATION + rand() % (MAX_SERVICE_DURATION - MIN_SERVICE_DURATION + 1);
+		AddService(types[i], duration);
 	}
+
 	seqType = (rand() % 2 == 0) ? SequenceType::SS : SequenceType::FS;
 }
 
@@ -67,22 +79,36 @@ bool Car::HasServicesLeft() const { return !services.isEmpty(); }
 
 int Car::getServicesCount() const { return services.getCount(); }
 
+bool Car::getFirstServiceType(UnitType& type) const
+{
+	Service s;
+	if (!services.peek(s))
+		return false;
+	type = s.type;
+	return true;
+}
+
 int Car::getNextServiceDuration() const
 {
 	return services.GetDurationOfType(currentUnit);
 }
 
-void Car::CompleteService(UnitType t)
+void Car::CompleteService(int currentTimestep)
 {
 	Service done;
-	if (!services.RemoveByType(t, done))
+	if (!services.RemoveByType(currentUnit, done))
 		services.dequeue(done);
+	if (currentStartTime >= 0)
+		TS += currentTimestep - currentStartTime;
 }
 
 void Car::Finish(int timestep)
 {
 	status = CarStatus::FNSH;
 	FT = timestep;
+	TW = FT - VT - TS;
+	if (TW < 0)
+		TW = 0;
 }
 
 void Car::Cancel(int timestep)
@@ -90,6 +116,17 @@ void Car::Cancel(int timestep)
 	status = CarStatus::CNCL;
 	CT = timestep;
 	FT = timestep;
+	TW = FT - VT - TS;
+	if (TW < 0)
+		TW = 0;
+}
+
+void Car::Reschedule(int newVT, int newPT)
+{
+	VT = newVT;
+	PT = newPT;
+	rescheduled = true;
+	status = CarStatus::IDLE;
 }
 
 void Car::Print(ostream& out) const
@@ -105,7 +142,6 @@ void Car::Print(ostream& out) const
 		break;
 	case CarStatus::DIAG:
 	case CarStatus::SERV:
-
 		if (assignedBay)
 			out << assignedBay->getPrefix() << assignedBay->getID();
 		break;

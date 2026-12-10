@@ -7,7 +7,7 @@ int main()
 	srand(static_cast<unsigned>(time(nullptr)));
 
 	Center center;
-	center.RunRandomSimulation();
+	center.Run();
 
 	return 0;
 }

@@ -1,6 +1,7 @@
 #include "Bay.h"
 
-Bay::Bay(int id, UnitType t) : ID(id), type(t), busyTime(0)
+Bay::Bay(int id, UnitType t, int cap)
+	: ID(id), type(t), capacity(cap > 0 ? cap : 1), carsInside(0), busyTime(0)
 {
 }
 
@@ -8,7 +9,37 @@ int Bay::getID() const { return ID; }
 
 UnitType Bay::getType() const { return type; }
 
+int Bay::getCapacity() const { return capacity; }
+
+int Bay::getRemainingCapacity() const { return capacity - carsInside; }
+
 int Bay::getBusyTime() const { return busyTime; }
+
+bool Bay::isFull() const { return carsInside >= capacity; }
+
+bool Bay::isOccupied() const { return carsInside > 0; }
+
+bool Bay::addCar()
+{
+	if (isFull())
+		return false;
+	carsInside++;
+	return true;
+}
+
+bool Bay::removeCar()
+{
+	if (carsInside == 0)
+		return false;
+	carsInside--;
+	return true;
+}
+
+void Bay::UpdateBusyTime()
+{
+	if (isOccupied())
+		busyTime++;
+}
 
 char Bay::getPrefix() const
 {
@@ -33,31 +64,7 @@ MechBay::MechBay(int id) : Bay(id, UnitType::MU) {}
 
 ElecBay::ElecBay(int id) : Bay(id, UnitType::EU) {}
 
-WashBay::WashBay(int id, int cap) : Bay(id, UnitType::WU), capacity(cap > 0 ? cap : 1), carsInside(0)
-{
-}
-
-int WashBay::getCapacity() const { return capacity; }
-
-int WashBay::getRemainingCapacity() const { return capacity - carsInside; }
-
-bool WashBay::isFull() const { return carsInside >= capacity; }
-
-bool WashBay::addCar()
-{
-	if (isFull())
-		return false;
-	carsInside++;
-	return true;
-}
-
-bool WashBay::removeCar()
-{
-	if (carsInside == 0)
-		return false;
-	carsInside--;
-	return true;
-}
+WashBay::WashBay(int id, int cap) : Bay(id, UnitType::WU, cap) {}
 
 void WashBay::Print(ostream& out) const
 {

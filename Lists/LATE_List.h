@@ -9,10 +9,9 @@ public:
 
 	bool CancelRandomCar(Car*& car)
 	{
-		if (count < 2)
+		if (isEmpty())
 			return false;
-		int index = 1 + rand() % (count - 1);
-		return RemoveAt(index, car);
+		return RemoveAt(rand() % count, car);
 	}
 
 private:
