@@ -52,6 +52,20 @@ void UI::ReadFileName(const char* prompt, char* name, int size) const
 			cin.ignore(10000, '\n');
 			name[0] = '\0';
 		}
+
+		int start = 0;
+		while (name[start] == ' ' || name[start] == '"' || name[start] == '\'')
+			start++;
+		int end = start;
+		while (name[end] != '\0')
+			end++;
+		while (end > start && (name[end - 1] == ' ' || name[end - 1] == '"' || name[end - 1] == '\''
+			|| name[end - 1] == '\r' || name[end - 1] == '\n'))
+			end--;
+		int k = 0;
+		for (int i = start; i < end; i++)
+			name[k++] = name[i];
+		name[k] = '\0';
 	}
 }
 
