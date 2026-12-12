@@ -4,7 +4,7 @@ Feature numbers and weights are from the course "Phase 2 WorkLoad" sheet (total 
 Each member is responsible for the features below and answers questions about them.
 
 ==========================================================================================
-Member 1: [name]                                                      Total weight = 2.50
+Member 1: Ahmed Mamdouh                                               Total weight = 2.50
 ==========================================================================================
  #10  Move car to its next service waiting list (SS / FS)   1.50   Center::MoveToWaitList
                                                                    (+ WaitList total service time)
@@ -12,7 +12,7 @@ Member 1: [name]                                                      Total weig
  #4   Move ERLY cars to REDY                                0.50   Center::MoveEarlyCarsToRedy
 
 ==========================================================================================
-Member 2: [name]                                                      Total weight = 2.50
+Member 2: Marwan Walid                                                Total weight = 2.50
 ==========================================================================================
  #11  Assign waiting cars to service bays (MB, EB, WB)      1.50   Center::AssignServiceBays,
                                                                    TakeFreeBay, HasFreeBay, ReturnBay
@@ -20,7 +20,7 @@ Member 2: [name]                                                      Total weig
  #5   Move LATE cars to REDY                                0.50   Center::MoveLateCarsToRedy, AddToRedy
 
 ==========================================================================================
-Member 3: [name]                                                      Total weight = 2.75
+Member 3: Omar Ahmed Wahba                                            Total weight = 2.75
 ==========================================================================================
  #9   Check finished Diagnosis & generate the service list  1.25   Center::FinishDiagnosis,
                                                                    Car::GenerateRandomServices
@@ -30,7 +30,7 @@ Member 3: [name]                                                      Total weig
                                                                    Car::Reschedule, IDLE_List::InsertCar
 
 ==========================================================================================
-Member 4: [name]                                                      Total weight = 2.75
+Member 4: Mostafa Hani Helal                                          Total weight = 2.75
 ==========================================================================================
  #2   Load input file into IDLE list                        0.75   Center::LoadInputFile, CreateBays
  #12  Move finished cars to FNSH list                       0.75   Center::FinishServices, FinishCar,
