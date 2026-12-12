@@ -69,3 +69,16 @@ Bays: 5 DU, 6 MU, 5 EU, 3 WU   WB_Cap = 4   Pcancel = 12   Presc = 12
   4 cars, and all output statistics.
 
 ==> File6.txt is the input file that tests the most scenarios.
+
+==========================================================================================
+Cancellation_Rescheduling.txt  (60 cars)  -  CANCELLATION & RESCHEDULING SCENARIO
+==========================================================================================
+Bays: 3 DU, 3 MU, 3 EU, 2 WU   WB_Cap = 2   Pcancel = 25   Presc = 60
+- A short file made only to show cancellation and rescheduling clearly.
+- Almost all cars are early or late (appointment 3 to 12 timesteps from arrival).
+- Late cars wait in the LATE list, where a random one can cancel every timestep;
+  other cars cancel right after their diagnosis (Pcancel = 25).
+- Early cars wait in the ERLY list and often reschedule (Presc = 60): they get a new
+  PT and VT and go back to the IDLE list in their place sorted by VT.
+- Output: Cancellation_Rescheduling_output.txt, with many rows with State C (FT = CT,
+  TS = 0) and a high cancellation rate and rescheduling rate in the statistics.
