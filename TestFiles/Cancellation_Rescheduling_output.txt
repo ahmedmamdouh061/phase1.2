@@ -1,0 +1,79 @@
+FT      CID     PT      VT      TW      TS      State   Type
+92      C49     83      78      3       11      F       N
+77      C46     83      76      1       0       C       N
+73      C60     48      58      15      0       C       N
+72      C59     48      57      15      0       C       N
+70      C45     57      54      1       15      F       N
+69      C57     56      56      3       10      F       N
+62      C40     38      38      4       20      F       N
+61      C35     49      45      1       15      F       N
+60      C42     47      40      4       16      F       N
+59      C47     47      47      1       11      F       N
+58      C56     55      55      1       2       F       N
+58      C55     67      56      2       0       C       N
+57      C58     53      57      0       0       C       N
+56      C52     37      49      7       0       C       N
+55      C50     37      48      7       0       C       N
+53      C12     35      23      4       26      F       N
+52      C41     39      39      3       10      F       N
+52      C54     51      51      1       0       C       N
+51      C51     41      48      3       0       C       N
+50      C53     44      49      1       0       C       N
+48      C48     47      47      1       0       C       N
+48      C44     44      44      4       0       C       N
+47      C39     26      37      10      0       C       N
+44      C20     28      27      6       11      F       N
+44      C38     44      35      3       6       F       N
+44      C43     31      42      2       0       C       N
+44      C26     47      43      1       0       C       N
+43      C32     15      27      16      0       C       N
+42      C29     31      31      1       10      F       N
+39      C24     15      18      21      0       C       N
+38      C22     27      16      5       17      F       N
+38      C37     30      34      4       0       C       N
+35      C17     10      15      19      1       F       N
+35      C23     16      16      5       14      F       N
+35      C31     16      27      8       0       C       N
+35      C36     39      34      1       0       C       N
+34      C30     25      25      7       2       F       N
+34      C11     16      10      4       20      F       N
+34      C19     7       15      19      0       C       N
+33      C18     18      15      6       12      F       N
+31      C9      17      17      3       11      F       N
+31      C34     30      30      1       0       C       N
+29      C16     32      15      4       10      F       N
+29      C33     21      28      1       0       C       N
+27      C8      0       8       19      0       C       N
+26      C4      0       4       16      6       F       N
+26      C27     19      23      3       0       C       N
+25      C28     30      24      1       0       C       N
+23      C15     9       12      11      0       C       N
+22      C21     5       15      7       0       C       N
+21      C25     23      20      1       0       C       N
+20      C7      19      16      4       0       C       N
+15      C14     0       11      4       0       C       N
+14      C10     0       10      4       0       C       N
+11      C13     10      10      1       0       C       N
+8       C6      0       6       2       0       C       N
+7       C1      1       1       3       3       F       N
+7       C5      15      5       2       0       C       N
+6       C2      8       2       1       3       F       N
+5       C3      0       3       2       0       C       N
+
+---------------------------   Statistics   ---------------------------
+Total Simulation Time = 92 | Total Cars = 60
+Finished Cars = 24 | Cancelled Cars = 36
+Avg Waiting Time (TW) = 4.5 timesteps | Avg Service Time (TS) = 10.9 timesteps
+Average Wait-to-Service Ratio: 41.2%   (Avg wait/Avg Service)
+Bay Utilization: MB = 35.9%, WB = 39.7%, EB = 23.6%, DB = 29.3%
+Cancellation Rate = 60.0% | Rescheduling Rate = 21.7%
+Flexible Sequence (FS) Average WT: 4.5 timesteps
+Strict Sequence (SS) Average WT: 4.5 timesteps
+=> 0.0% latency reduction via FS
+
+------------------------   Bonus Statistics   ------------------------
+Finished Normal Cars = 24 | Avg Waiting Time (TW) = 4.5 timesteps
+Finished VIP Cars = 0 | VIP Avg Waiting Time (TW) = 0.0 timesteps
+Finished COMBO Cars = 0 | COMBO Avg Waiting Time (TW) = 0.0 timesteps
+Rescued Remote Cars = 0 | Remote Avg Waiting Time (TW) = 0.0 timesteps
+Avg Rescue Response Time (request -> RB arrives) = 0.0 timesteps | RB Utilization = 0.0%
