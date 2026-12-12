@@ -4,7 +4,7 @@ Feature numbers and weights are from the course "Phase 2 WorkLoad" sheet (total 
 Each member is responsible for the features below and answers questions about them.
 
 ==========================================================================================
-Member 1: Ahmed Mamdouh                                               Total weight = 2.50
+Member 1: Mostafa Hani Helal                                          Total weight = 2.50
 ==========================================================================================
  #10  Move car to its next service waiting list (SS / FS)   1.50   Center::MoveToWaitList
                                                                    (+ WaitList total service time)
@@ -30,7 +30,7 @@ Member 3: Omar Ahmed Wahba                                            Total weig
                                                                    Car::Reschedule, IDLE_List::InsertCar
 
 ==========================================================================================
-Member 4: Mostafa Hani Helal                                          Total weight = 2.75
+Member 4: Ahmed Mamdouh                                               Total weight = 2.75
 ==========================================================================================
  #2   Load input file into IDLE list                        0.75   Center::LoadInputFile, CreateBays
  #12  Move finished cars to FNSH list                       0.75   Center::FinishServices, FinishCar,
