@@ -1,8 +1,9 @@
 Team T14 - Car Service Center Project - CMPS103 Fall 2026
+Team Email: marwanwalidgamal@gmail.com
 
-Name                          ID              Email
-----------------------------------------------------------------------------
-Ahmed Mamdouh                 [ID]            [email]
-Marwan Walid                  [ID]            [email]
-Omar Ahmed Wahba              [ID]            [email]
-Mostafa Hani Helal            [ID]            [email]
+Name                              ID          Email
+------------------------------------------------------------------------------------
+Ahmed Mamdouh Ahmed               1240286     ahmed.mahmoud061@eng-st.cu.edu.eg
+Marwan Walid Gamal Eldin Zaki     1240148     marwan.zaki06@eng-st.cu.edu.eg
+Omar Ahmed Wahba                  1240098     omar.ahmed06@eng-st.cu.edu.eg
+Moustafa Hani Helal               1240154     moustafa.hassan06@eng-st.cu.edu.eg
